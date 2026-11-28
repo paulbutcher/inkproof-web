@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.35.0]
+
+- A press on a `select-x` or `select-xy` chart whose selection covers the whole range, as a chart in a group shows before anything is selected, draws a new selection instead of grabbing it.
+
 ## [0.34.0]
 
 - The `by-label` word of the `focus` attribute shares the focused series with the charts of the group by its name, whatever their series order.

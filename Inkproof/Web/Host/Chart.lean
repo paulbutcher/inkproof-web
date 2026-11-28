@@ -898,7 +898,7 @@ private def onPointerDown (c : Chart) (event : Value) : IO Unit := do
         c.selectDragY.set dy
         c.selecting.set true
       else
-        c.selectDrag.set (some (Selection.press (Select.config navConfig.view) (← c.band.get) x))
+        c.selectDrag.set (some (Select.pressX (Select.config navConfig.view) (← c.band.get) x))
         c.selecting.set true
     return
   c.pressed.set (some p)

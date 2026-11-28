@@ -108,8 +108,22 @@ def extentY (c : ViewConfig Float) (view : View Float) (band : Selection.Band Fl
 theorem extentY_eq (c : ViewConfig Float) (view : View Float) (band : Selection.Band Float) :
     extentY c view band = (c.y.length - view.y.toScreen c.y band.hi, c.y.length - view.y.toScreen c.y band.lo) := rfl
 
+/-- Whether `band` covers the whole of the domain, so that it cannot move and a press in it has nothing to grab. -/
+def spans (c : Selection.Config Float) (band : Selection.Band Float) : Bool :=
+  band.lo ≤ c.domain.start && c.domain.start + c.domain.span ≤ band.hi
+
+theorem spans_eq (c : Selection.Config Float) (band : Selection.Band Float) :
+    spans c band = (decide (band.lo ≤ c.domain.start) && decide (c.domain.start + c.domain.span ≤ band.hi)) := rfl
+
+/-- The start of a drag at data position `p` over a band: a band covering the whole domain, which is what a chart shows before anything is selected, is no band, so the drag draws a new one. -/
+def pressX (c : Selection.Config Float) (band : Option (Selection.Band Float)) (p : Float) : Selection.Drag Float :=
+  Selection.press c (band.filter (!spans c ·)) p
+
+theorem pressX_eq (c : Selection.Config Float) (band : Option (Selection.Band Float)) (p : Float) :
+    pressX c band p = Selection.press c (band.filter (!spans c ·)) p := rfl
+
 /-- The starts of a drag over a rectangle at data position `(px, py)`: a press outside it draws a new one, on an edge or corner resizes it along the axes grabbed, and in its body moves it. An axis that is not dragged is `none` and keeps its band. -/
-def pressXY (cx cy : Selection.Config Float) (bx by_ : Option (Selection.Band Float)) (px py : Float) :
+def pressBands (cx cy : Selection.Config Float) (bx by_ : Option (Selection.Band Float)) (px py : Float) :
     Option (Selection.Drag Float) × Option (Selection.Drag Float) :=
   let gx := Selection.hit cx bx px
   let gy := Selection.hit cy by_ py
@@ -120,8 +134,8 @@ def pressXY (cx cy : Selection.Config Float) (bx by_ : Option (Selection.Band Fl
   else if gy == .body && gx != .body then (some dx, none)
   else (some dx, some dy)
 
-theorem pressXY_eq (cx cy : Selection.Config Float) (bx by_ : Option (Selection.Band Float)) (px py : Float) :
-    pressXY cx cy bx by_ px py =
+theorem pressBands_eq (cx cy : Selection.Config Float) (bx by_ : Option (Selection.Band Float)) (px py : Float) :
+    pressBands cx cy bx by_ px py =
       if Selection.hit cx bx px == .outside || Selection.hit cy by_ py == .outside then
         (some (Selection.press cx none px), some (Selection.press cy none py))
       else if Selection.hit cx bx px == .body && Selection.hit cy by_ py != .body then
@@ -130,9 +144,27 @@ theorem pressXY_eq (cx cy : Selection.Config Float) (bx by_ : Option (Selection.
         (some (Selection.press cx bx px), none)
       else (some (Selection.press cx bx px), some (Selection.press cy by_ py)) := rfl
 
-theorem pressXY_outside (cx cy : Selection.Config Float) (px py : Float) :
+/-- The starts of a drag at `(px, py)` over a rectangle, as `pressBands` gives them, except that a rectangle covering the whole plot, which is what a chart shows before anything is selected, is no rectangle, so the drag draws a new one. -/
+def pressXY (cx cy : Selection.Config Float) (bx by_ : Option (Selection.Band Float)) (px py : Float) :
+    Option (Selection.Drag Float) × Option (Selection.Drag Float) :=
+  match bx, by_ with
+  | some a, some b => if spans cx a && spans cy b then pressBands cx cy none none px py else pressBands cx cy bx by_ px py
+  | _, _ => pressBands cx cy bx by_ px py
+
+theorem pressXY_whole (cx cy : Selection.Config Float) (bx by_ : Selection.Band Float) (px py : Float)
+    (h : (spans cx bx && spans cy by_) = true) :
+    pressXY cx cy (some bx) (some by_) px py = pressBands cx cy none none px py := by
+  simp [pressXY, h]
+
+theorem pressXY_eq (cx cy : Selection.Config Float) (bx by_ : Option (Selection.Band Float)) (px py : Float) :
+    pressXY cx cy bx by_ px py =
+      match bx, by_ with
+      | some a, some b => if spans cx a && spans cy b then pressBands cx cy none none px py else pressBands cx cy bx by_ px py
+      | _, _ => pressBands cx cy bx by_ px py := rfl
+
+theorem pressXY_outside(cx cy : Selection.Config Float) (px py : Float) :
     pressXY cx cy none none px py = (some (Selection.press cx none px), some (Selection.press cy none py)) := by
-  simp [pressXY, Selection.hit]
+  simp [pressXY, pressBands, Selection.hit]
   intro h
   exact absurd h (by decide)
 

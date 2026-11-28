@@ -783,6 +783,31 @@ test('a drag on a select-xy chart draws a rectangle that the other chart shows i
   await context.close();
 });
 
+test('a real mouse drag on a select-xy chart with no band selects the rectangle between press and release', async () => {
+  const { page, context } = await open('/selectrangerxy.html');
+  await drawn(page, 2);
+  await settle(page);
+  await page.evaluate(() => {
+    window.selected = [];
+    document.getElementById('a').addEventListener('inkproof-select', e => window.selected.push(e.detail));
+  });
+  const box = await page.locator('#a').boundingBox();
+  const start = [box.x + 300, box.y + 40];
+  const end = [box.x + 500, box.y + 80];
+  await page.mouse.move(...start);
+  await page.mouse.down();
+  await page.mouse.move(...end, { steps: 10 });
+  await page.mouse.up();
+  await settle(page);
+  const selected = await page.evaluate(() => window.selected);
+  assert.ok(selected.length > 0, 'the drag selects');
+  const band = selected.at(-1);
+  assert.ok(band.xStart != null && band.xStart < band.xEnd && band.yStart < band.yEnd, 'an ordered rectangle');
+  assert.ok(band.xEnd - band.xStart < 60, `the rectangle is the dragged part of the range, not all of it: ${JSON.stringify(band)}`);
+  assert.deepEqual(await page.evaluate(() => window.errors), []);
+  await context.close();
+});
+
 test('buttons reset and unlink charts with no page script, and the page decodes the events', async () => {
   const { page, context } = await open('/buttons.html');
   await drawn(page, 2);
