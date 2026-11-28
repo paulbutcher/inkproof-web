@@ -69,6 +69,11 @@ def accessibleScene (src : String) : Async Scene := do
   let scene ← fetchScene src
   return { scene with access := accessibleAccess }
 
+/-- The accessible scene with its series in the opposite order. -/
+def reversedScene (src : String) : Async Scene := do
+  let scene ← accessibleScene src
+  return { scene with access := { scene.access with series := scene.access.series.reverse, traces := scene.access.traces.reverse } }
+
 /-- A scene with no series and two groups of values at x of 10, 20 and 30: a candle's open and close, which the chart lets the legend hide, and a state, which it does not. -/
 def groupedValuesScene (src : String) : Async Scene := do
   let scene ← accessibleScene src
@@ -185,6 +190,7 @@ def main : IO Unit := do
     let scene ← accessibleScene src
     base.set (some scene)
     return scene
+  register "inkproof-reversed-chart" reversedScene
   register "inkproof-values-chart" groupedValuesScene
   register "inkproof-huge-chart" hugeScene
   register "inkproof-inset-chart" insetScene

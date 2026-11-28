@@ -1173,6 +1173,67 @@ test('the focus attribute dims the series away from the pointer, and the legend 
   await context.close();
 });
 
+test('focus by label focuses the series of the same name on the other charts of the group', async () => {
+  const { page, context } = await open('/labelfocus.html');
+  await drawn(page, 2);
+  await page.evaluate(() => {
+    window.focused = { a: [], b: [] };
+    for (const id of ['a', 'b']) document.getElementById(id).addEventListener('inkproof-focus', e => window.focused[id].push(e.detail.series));
+    const el = document.getElementById('a');
+    const rect = el.getBoundingClientRect();
+    el.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: rect.left + 100, clientY: rect.top + 138 }));
+  });
+  await settle(page);
+  // North is series 0 of a and series 1 of b.
+  assert.deepEqual(await page.evaluate(() => window.focused), { a: [0], b: [1] });
+  await page.evaluate(() => document.getElementById('a').dispatchEvent(new PointerEvent('pointerleave', { pointerId: 1 })));
+  await settle(page);
+  assert.deepEqual(await page.evaluate(() => window.focused), { a: [0, null], b: [1, null] });
+  assert.deepEqual(await page.evaluate(() => window.errors), []);
+  await context.close();
+});
+
+test('a click locks the cursor on the group with lock="shared" and on the chart alone with lock="local"', async () => {
+  const { page, context } = await open('/lock.html');
+  await drawn(page, 4);
+  const read = id => page.evaluate(id => {
+    const canvas = document.getElementById(id).shadowRoot.querySelector('canvas');
+    return [...canvas.getContext('2d').getImageData(100, 5, 1, 1).data];
+  }, id);
+  const fire = (id, type, x = 100) => page.evaluate(([id, type, x]) => {
+    const el = document.getElementById(id);
+    const rect = el.getBoundingClientRect();
+    el.dispatchEvent(new PointerEvent(type, { pointerId: 1, clientX: rect.left + x, clientY: rect.top + 100 }));
+  }, [id, type, x]);
+  const click = async id => { await fire(id, 'pointerdown'); await fire(id, 'pointerup'); await settle(page); };
+  const away = {};
+  for (const id of ['a', 'b', 'c', 'd']) away[id] = await read(id);
+  await fire('a', 'pointermove');
+  await click('a');
+  await fire('a', 'pointerleave');
+  await settle(page);
+  assert.notDeepEqual(await read('a'), away.a, 'the clicked chart keeps its cursor');
+  assert.notDeepEqual(await read('b'), away.b, 'the group keeps it too');
+  await fire('a', 'pointermove', 300);
+  await settle(page);
+  assert.notDeepEqual(await read('b'), away.b, 'a locked cursor does not follow the pointer');
+  await click('a');
+  await fire('a', 'pointerleave');
+  await settle(page);
+  assert.deepEqual(await read('b'), away.b, 'a second click lets it go');
+  await fire('c', 'pointermove');
+  await click('c');
+  await fire('c', 'pointerleave');
+  await settle(page);
+  assert.notDeepEqual(await read('c'), away.c, 'a local lock holds the chart clicked');
+  await fire('d', 'pointerleave');
+  await settle(page);
+  assert.deepEqual(await read('d'), away.d, 'and leaves the other chart free to let its cursor go');
+  assert.notDeepEqual(await read('c'), away.c, 'which does not release the locked chart');
+  assert.deepEqual(await page.evaluate(() => window.errors), []);
+  await context.close();
+});
+
 // Dispatches a wheel event over the plot and reports whether the chart took it (default-prevented).
 const wheelTaken = (page, init = {}) => page.evaluate(init => {
   const el = document.querySelector('inkproof-accessible-chart');

@@ -124,15 +124,18 @@ field Inkproof.Web.Focus.alpha : Inkproof.Web.Focus → Float
 def Inkproof.Web.Focus.alphas : Nat → Float → Option Nat → Array Float
 theorem Inkproof.Web.Focus.alphas_getD : ∀ (count : Nat) (alpha : Float) (focused : Option Nat) (i : Nat), i < count → (Inkproof.Web.Focus.alphas count alpha focused).getD i 1 = match focused with | Option.some f => if i = f then 1 else alpha | Option.none => 1
 theorem Inkproof.Web.Focus.alphas_size : ∀ (count : Nat) (alpha : Float) (focused : Option Nat), (Inkproof.Web.Focus.alphas count alpha focused).size = count
-constructor Inkproof.Web.Focus.mk : Float → Float → Inkproof.Web.Focus
+field Inkproof.Web.Focus.byLabel : Inkproof.Web.Focus → Bool
+constructor Inkproof.Web.Focus.mk : Float → Float → Bool → Inkproof.Web.Focus
 def Inkproof.Web.Focus.nearestSeries : Inkproof.Web.Focus → Array Inkproof.Web.Trace → Float → Float → Option Nat
 theorem Inkproof.Web.Focus.nearestSeries_eq : ∀ (style : Inkproof.Web.Focus) (traces : Array Inkproof.Web.Trace) (px py : Float), style.nearestSeries traces px py = (Inkproof.Web.Nearest.find Inkproof.Web.Metric.plane traces px py).bind fun c => if Inkproof.Web.Metric.plane.dist px py c ≤ style.proximity * style.proximity then Option.some c.series else Option.none
 def Inkproof.Web.Focus.opacity : String → Option Float
 def Inkproof.Web.Focus.parse : Option String → Except String (Option Inkproof.Web.Focus)
-theorem Inkproof.Web.Focus.parse_empty : ∃ f, Inkproof.Web.Focus.parse (Option.some "") = Except.ok (Option.some f) ∧ f.alpha = 0.3 ∧ f.proximity = 5
+theorem Inkproof.Web.Focus.parse_empty : ∃ f, Inkproof.Web.Focus.parse (Option.some "") = Except.ok (Option.some f) ∧ f.alpha = 0.3 ∧ f.proximity = 5 ∧ f.byLabel = Bool.false
 theorem Inkproof.Web.Focus.parse_none : Inkproof.Web.Focus.parse Option.none = Except.ok Option.none
 theorem Inkproof.Web.Focus.parse_off : Inkproof.Web.Focus.parse (Option.some "off") = Except.ok Option.none
 field Inkproof.Web.Focus.proximity : Inkproof.Web.Focus → Float
+def Inkproof.Web.Focus.sharedSeries : Array String → Array String → Option Nat → Option Nat
+theorem Inkproof.Web.Focus.sharedSeries_eq : ∀ (src dst : Array String) (focused : Option Nat), Inkproof.Web.Focus.sharedSeries src dst focused = (focused.bind fun x => src[x]?).bind fun label => Array.findIdx? (fun x => x == label) dst
 structure Inkproof.Web.Frame : Type
 field Inkproof.Web.Frame.dirty : Inkproof.Web.Frame → Bool
 def Inkproof.Web.Frame.drawn : Inkproof.Web.Frame → Inkproof.Web.Frame
@@ -315,6 +318,14 @@ field Inkproof.Web.Line.x₁ : Inkproof.Web.Line → Float
 field Inkproof.Web.Line.x₂ : Inkproof.Web.Line → Float
 field Inkproof.Web.Line.y₁ : Inkproof.Web.Line → Float
 field Inkproof.Web.Line.y₂ : Inkproof.Web.Line → Float
+inductive Inkproof.Web.Lock : Type
+constructor Inkproof.Web.Lock.kept : Inkproof.Web.Lock
+constructor Inkproof.Web.Lock.off : Inkproof.Web.Lock
+def Inkproof.Web.Lock.parse : Option String → Except String Inkproof.Web.Lock
+theorem Inkproof.Web.Lock.parse_local : Inkproof.Web.Lock.parse (Option.some "local") = Except.ok Inkproof.Web.Lock.kept
+theorem Inkproof.Web.Lock.parse_none : Inkproof.Web.Lock.parse Option.none = Except.ok Inkproof.Web.Lock.off
+theorem Inkproof.Web.Lock.parse_shared : Inkproof.Web.Lock.parse (Option.some "shared") = Except.ok Inkproof.Web.Lock.shared
+constructor Inkproof.Web.Lock.shared : Inkproof.Web.Lock
 structure Inkproof.Web.Marker : Type
 field Inkproof.Web.Marker.color : Inkproof.Web.Marker → String
 field Inkproof.Web.Marker.filled : Inkproof.Web.Marker → Bool
@@ -615,6 +626,8 @@ theorem Inkproof.Web.describe_eq : ∀ (name : String) (series : Array String) (
 def Inkproof.Web.formatLine : Inkproof.Web.Level → String → List (String × String) → String
 theorem Inkproof.Web.formatLine_eq : ∀ (l : Inkproof.Web.Level) (m : String) (values : List (String × String)), Inkproof.Web.formatLine l m values = " ".intercalate ((ToString.toString "[inkproof " ++ ToString.toString l.name ++ ToString.toString "] " ++ ToString.toString m) :: List.map (fun x => match x with | (k, v) => ToString.toString k ++ ToString.toString "=" ++ ToString.toString v) values)
 theorem Inkproof.Web.formatLine_nil : ∀ (l : Inkproof.Web.Level) (m : String), Inkproof.Web.formatLine l m [] = ToString.toString "[inkproof " ++ ToString.toString l.name ++ ToString.toString "] " ++ ToString.toString m
+instance Inkproof.Web.instBEqLock : BEq Inkproof.Web.Lock
+def Inkproof.Web.instBEqLock.beq : Inkproof.Web.Lock → Inkproof.Web.Lock → Bool
 instance Inkproof.Web.instBEqNav : BEq Inkproof.Web.Nav
 def Inkproof.Web.instBEqNav.beq : Inkproof.Web.Nav → Inkproof.Web.Nav → Bool
 instance Inkproof.Web.instBEqSeriesEvent : BEq Inkproof.Web.SeriesEvent

@@ -191,6 +191,20 @@ def focusParseCase : TestCase :=
     check (ok && whole && bad "1.5" && bad "0px" && bad "0.2 0.3" && bad "5px 6px" && bad "wide" && bad ".5")
       s!"parsed {ok} {whole}"
 
+def focusLabelCase : TestCase :=
+  .mk "focus by label picks the series of the same name, and the lock words parse" do
+    let labelled := match Focus.parse (some "by-label 0.5") with
+      | .ok (some f) => f.byLabel && f.alpha == 0.5
+      | _ => false
+    let dup := match Focus.parse (some "by-label by-label") with | .error _ => true | .ok _ => false
+    let shared := Focus.sharedSeries #["red", "blue"] #["green", "red"] (some 0) == some 1
+    let absent := Focus.sharedSeries #["red", "blue"] #["green", "red"] (some 1) == Option.none
+    let gone := Focus.sharedSeries #["red", "blue"] #["green"] (some 0) == Option.none
+    let lock := match Lock.parse (some "local"), Lock.parse (some "shared"), Lock.parse (some "x") with
+      | .ok .kept, .ok .shared, .error _ => true
+      | _, _, _ => false
+    check (labelled && dup && shared && absent && gone && lock) s!"{labelled} {dup} {shared} {absent} {gone} {lock}"
+
 def focusChooseCase : TestCase :=
   .mk "the series nearest the pointer within the proximity is focused" do
     let traces : Array Trace := #[{ name := "a", color := "", xs := #[10], ys := #[10] }, { name := "b", color := "", xs := #[10], ys := #[50] }]
@@ -268,6 +282,6 @@ def seriesDecodeCase : TestCase :=
     check (ok && bad) "series decode"
 
 def tests : List TestCase :=
-  [focusParseCase, focusChooseCase, hiddenApplyCase, seriesDecodeCase, secondAxisCase, bubbleCase, markerCase, markerHollowCase, markerNearestCase, cursorErrorCase, tooltipPlaceCase, tooltipParseCase, legendWordsCase, sizingCase, cacheCase, unmeasuredCase, logCase, attrCase, interactionErrorCase, facetSizeCase, legendGapCase, numberFormatCase, showFloatCase]
+  [focusParseCase, focusLabelCase, focusChooseCase, hiddenApplyCase, seriesDecodeCase, secondAxisCase, bubbleCase, markerCase, markerHollowCase, markerNearestCase, cursorErrorCase, tooltipPlaceCase, tooltipParseCase, legendWordsCase, sizingCase, cacheCase, unmeasuredCase, logCase, attrCase, interactionErrorCase, facetSizeCase, legendGapCase, numberFormatCase, showFloatCase]
 
 end InkproofWebTest

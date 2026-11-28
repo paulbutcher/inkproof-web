@@ -22,6 +22,7 @@ import Inkproof.Web.CursorStyle
 import Inkproof.Web.Interaction
 import Inkproof.Web.Tooltip
 import Inkproof.Web.Focus
+import Inkproof.Web.Lock
 import Inkproof.Web.Highlight
 import Inkproof.Web.Numbers
 import Inkproof.Web.ChartTheme
@@ -156,6 +157,11 @@ private structure Chart where
   focusStyle : IO.Ref (Option Focus)
   /-- The series nearest the pointer within the focus proximity, which the application has been told keeps full opacity. -/
   focused : IO.Ref (Option Nat)
+  lockMode : IO.Ref Lock
+  /-- Whether a click has held the cursor where it is. -/
+  locked : IO.Ref Bool
+  /-- Where a press on the plot began, until its release shows whether it was a click. -/
+  pressed : IO.Ref (Option Px)
   numberFormat : IO.Ref (Option Inkproof.Axis.NumberFormat)
   theme : IO.Ref (Option Theme)
   /-- The legend's style, none when it shows no legend. -/
@@ -477,7 +483,7 @@ private def build (id : Nat) (el : Value) : IO Chart := do
     id, el, canvas, ctx, announcer, table, tip, legendEl, highlightEl, titleEl
     nav := ← IO.mkRef none, listeners := ← IO.mkRef #[], pointers := ← IO.mkRef #[], boxStart := ← IO.mkRef none,
     boxConfig := ← IO.mkRef {}, group := ← IO.mkRef none
-    dragMode := ← IO.mkRef .pan, wheelMode := ← IO.mkRef .zoom, touchMode := ← IO.mkRef .on, cursorMode := ← IO.mkRef .off, cursorDotted := ← IO.mkRef false, markerMode := ← IO.mkRef .off, markerStyle := ← IO.mkRef {}, tooltipStyle := ← IO.mkRef none, highlightOn := ← IO.mkRef false, focusStyle := ← IO.mkRef none, focused := ← IO.mkRef none, numberFormat := ← IO.mkRef none, theme := ← IO.mkRef none, legendStyle := ← IO.mkRef none, hidden := ← IO.mkRef #[], hiddenGroups := ← IO.mkRef #[], selectMode := ← IO.mkRef .off, dblclickReset := ← IO.mkRef false, band := ← IO.mkRef none, selectDrag := ← IO.mkRef none, bandY := ← IO.mkRef none, selectDragY := ← IO.mkRef none, selecting := ← IO.mkRef false, cursor := ← IO.mkRef none
+    dragMode := ← IO.mkRef .pan, wheelMode := ← IO.mkRef .zoom, touchMode := ← IO.mkRef .on, cursorMode := ← IO.mkRef .off, cursorDotted := ← IO.mkRef false, markerMode := ← IO.mkRef .off, markerStyle := ← IO.mkRef {}, tooltipStyle := ← IO.mkRef none, highlightOn := ← IO.mkRef false, focusStyle := ← IO.mkRef none, focused := ← IO.mkRef none, lockMode := ← IO.mkRef .off, locked := ← IO.mkRef false, pressed := ← IO.mkRef none, numberFormat := ← IO.mkRef none, theme := ← IO.mkRef none, legendStyle := ← IO.mkRef none, hidden := ← IO.mkRef #[], hiddenGroups := ← IO.mkRef #[], selectMode := ← IO.mkRef .off, dblclickReset := ← IO.mkRef false, band := ← IO.mkRef none, selectDrag := ← IO.mkRef none, bandY := ← IO.mkRef none, selectDragY := ← IO.mkRef none, selecting := ← IO.mkRef false, cursor := ← IO.mkRef none
     frame := ← IO.mkRef Frame.initial, scheduled := ← IO.mkRef false, alive := ← IO.mkRef true
     size := ← IO.mkRef ⟨0, 0⟩, ratio := ← IO.mkRef 1000, scene := ← IO.mkRef none
     generation := ← IO.mkRef 0, frameCallback := ← IO.mkRef none, observer := ← IO.mkRef none, sceneSize := ← IO.mkRef ((0, 0), (0, 0)), resizes := ← IO.mkRef 0
@@ -740,18 +746,35 @@ private def showLegend (c : Chart) (scene : Scene) : IO Unit := do
       entry.callMethod "append" #[toJS swatch, toJS label] Unit
       c.legendEl.callMethod "append" #[toJS entry] Unit
 
-/-- Find the series that keeps full opacity, and tell the application when it changes: it draws the others at the style's opacity, since only it can redraw them. -/
+/-- Make `next` the series that keeps full opacity, and tell the application when that changes: it draws the others at the style's opacity, since only it can redraw them. -/
+private def setFocused (c : Chart) (style : Option Focus) (next : Option Nat) : IO Unit := do
+  if next != (← c.focused.get) then
+    c.focused.set next
+    dispatch c.el "inkproof-focus" (obj [("series", next.elim .null toJS), ("alpha", toJS ((style.map (·.alpha)).getD 1))])
+
+/-- Focus on every other chart of `origin`'s group that shares focus by label the series named like the one `origin` focuses, or none. -/
+private def shareFocus (origin : Chart) (scene : Scene) (focused : Option Nat) : IO Unit := do
+  let some name ← origin.group.get | return
+  for (c, other, _) in ← peers name do
+    if c.id != origin.id then
+      if let some style ← c.focusStyle.get then
+        if style.byLabel then setFocused c (some style) (Focus.sharedSeries scene.access.series other.access.series focused)
+
+/-- Find the series that keeps full opacity. A chart that shares focus by label takes it from the group's chart under the pointer while its own cursor is only an x position. -/
 private def updateFocus (c : Chart) (scene : Scene) : IO Unit := do
   let style ← c.focusStyle.get
-  let next ← match style, ← c.cursor.get, scene.access.view with
+  let cursor ← c.cursor.get
+  if let (some s, some (_, none)) := (style, cursor) then
+    if s.byLabel && (← c.group.get).isSome then return
+  let next ← match style, cursor, scene.access.view with
     | some style, some (x, some y), some config => do
       let view := ((← c.nav.get).map (·.view)).getD (View.home config)
       let screen := (← activeTraces c scene).map (·.onScreen config view)
       pure (Focus.nearestSeries style screen (view.x.toScreen config.x x) (config.y.length - view.y.toScreen config.y y))
     | _, _, _ => pure none
-  if next != (← c.focused.get) then
-    c.focused.set next
-    dispatch c.el "inkproof-focus" (obj [("series", next.elim .null toJS), ("alpha", toJS ((style.map (·.alpha)).getD 1))])
+  setFocused c style next
+  if let some s := style then
+    if s.byLabel then shareFocus c scene next
 
 /-- Bring the tooltip and legend up to date with the cursor, the scene and the hidden series. -/
 private def refreshProbe (c : Chart) : IO Unit := do
@@ -776,7 +799,7 @@ private def moveCursor (c : Chart) (pos : Option (Float × Option Float)) : IO U
 private def shareCursor (origin : Chart) (x : Option Float) : IO Unit := do
   let some name ← origin.group.get | return
   for (c, _, _) in ← peers name do
-    if c.id != origin.id then moveCursor c (x.map (·, none))
+    if c.id != origin.id && !(← c.locked.get) then moveCursor c (x.map (·, none))
 
 /-- Make `next` the chart's state, telling the application and assistive technology of what changed from `nav`, and the chart's group of a new x range. -/
 private def commit (c : Chart) (scene : Scene) (nav next : Nav) : IO Unit := do
@@ -878,6 +901,7 @@ private def onPointerDown (c : Chart) (event : Value) : IO Unit := do
         c.selectDrag.set (some (Selection.press (Select.config navConfig.view) (← c.band.get) x))
         c.selecting.set true
     return
+  c.pressed.set (some p)
   let mode ← c.dragMode.get
   -- A mouse has no gesture but the drag; a touch is still tracked for a pinch.
   if mode == .off && (← event.get "pointerType" String) != "touch" then return
@@ -909,8 +933,23 @@ private def onLegendClick (c : Chart) (event : Value) : IO Unit := do
   refreshProbe c
 
 private def clearCursor (c : Chart) : IO Unit := do
-  moveCursor c none
-  shareCursor c none
+  unless (← c.locked.get) do
+    moveCursor c none
+    shareCursor c none
+
+/-- Hold the cursor where it is, or let it follow the pointer again: on every chart of the group that locks, if the chart's `lock` is `shared`, and on the chart alone otherwise. -/
+private def toggleLock (c : Chart) : IO Unit := do
+  let now := !(← c.locked.get)
+  let mut targets := #[c]
+  if (← c.lockMode.get) == .shared then
+    if let some name ← c.group.get then
+      for (p, _, _) in ← peers name do
+        if p.id != c.id && (← p.lockMode.get) != .off then targets := targets.push p
+  let at? ← c.cursor.get
+  for t in targets do
+    t.locked.set now
+    if now && t.id != c.id then moveCursor t (at?.map (·.1, none))
+  log .debug "cursor lock" [("locked", toString now), ("charts", toString targets.size)]
 
 private def onPointerLeave (c : Chart) (_ : Value) : IO Unit := clearCursor c
 
@@ -939,6 +978,7 @@ private def onPointerMove (c : Chart) (event : Value) : IO Unit := do
         let n := toView p
         applyInputs c [.drag (n.1 - o.1) (n.2 - o.2)]
     | _, _ => pure ()
+  if (← c.locked.get) then return
   if Gesture.inside navConfig.view p then
     let v := Gesture.toView navConfig.view p
     let d := View.cursor navConfig.view ((← c.nav.get).getD nav).view v.1 v.2
@@ -953,6 +993,17 @@ private def onPointerUp (c : Chart) (event : Value) : IO Unit := do
   c.selectDrag.set none
   c.selectDragY.set none
   c.selecting.set false
+  if let some start ← c.pressed.get then
+    c.pressed.set none
+    if (← event.get "type" String) == "pointerup" && (← c.lockMode.get) != .off then
+      let q ← position c event
+      if (q.1 - start.1) ^ 2 + (q.2 - start.2) ^ 2 ≤ 9 then
+        if !(← c.locked.get) then
+          if let some (_, navConfig, nav) ← navigable c then
+            let v := Gesture.toView navConfig.view q
+            let d := View.cursor navConfig.view nav.view v.1 v.2
+            moveCursor c (some (d.1, some d.2))
+        toggleLock c
   if let some start ← c.boxStart.get then
     c.boxStart.set none
     if (← event.get "type" String) == "pointerup" then
@@ -995,6 +1046,7 @@ private def load (c : Chart) (loader : Loader) : Async Unit := do
   let numbersName ← getAttr c.el "number-format"
   let highlightName ← getAttr c.el "highlight"
   let focusName ← getAttr c.el "focus"
+  let lockName ← getAttr c.el "lock"
   setTitle c (← getAttr c.el "chart-title")
   if let .error message := ChartTheme.parse (← getAttr c.el "theme") then
     fail c message []
@@ -1003,12 +1055,15 @@ private def load (c : Chart) (loader : Loader) : Async Unit := do
   | .ok choice => setTheme c choice
   | .error _ => pure ()
   match ChartAttrs.parse src level, Group.parse groupName, CursorStyle.parse cursorName, Interaction.parse interactionName,
-      Tooltip.parse tooltipName, Legend.parseStyle legendName, Numbers.parse numbersName, Highlight.parse highlightName, Focus.parse focusName with
-  | .error message, _, _, _, _, _, _, _, _ | _, .error message, _, _, _, _, _, _, _ | _, _, .error message, _, _, _, _, _, _
-  | _, _, _, .error message, _, _, _, _, _ | _, _, _, _, .error message, _, _, _, _ | _, _, _, _, _, .error message, _, _, _
-  | _, _, _, _, _, _, .error message, _, _ | _, _, _, _, _, _, _, .error message, _ | _, _, _, _, _, _, _, _, .error message => fail c message []
-  | .ok attrs, .ok group, .ok cursor, .ok interaction, .ok tooltip, .ok legend, .ok numbers, .ok highlight, .ok focus =>
+      Tooltip.parse tooltipName, Legend.parseStyle legendName, Numbers.parse numbersName, Highlight.parse highlightName, Focus.parse focusName,
+      Lock.parse lockName with
+  | .error message, _, _, _, _, _, _, _, _, _ | _, .error message, _, _, _, _, _, _, _, _ | _, _, .error message, _, _, _, _, _, _, _
+  | _, _, _, .error message, _, _, _, _, _, _ | _, _, _, _, .error message, _, _, _, _, _ | _, _, _, _, _, .error message, _, _, _, _
+  | _, _, _, _, _, _, .error message, _, _, _ | _, _, _, _, _, _, _, .error message, _, _ | _, _, _, _, _, _, _, _, .error message, _
+  | _, _, _, _, _, _, _, _, _, .error message => fail c message []
+  | .ok attrs, .ok group, .ok cursor, .ok interaction, .ok tooltip, .ok legend, .ok numbers, .ok highlight, .ok focus, .ok lock =>
     c.focusStyle.set focus
+    c.lockMode.set lock
     c.tooltipStyle.set tooltip
     c.highlightOn.set highlight
     c.numberFormat.set numbers
@@ -1216,6 +1271,14 @@ private def reprobe (c : Chart) (tooltip legend numbers highlight focus : Option
     setLegendStyle c l
     refreshProbe c
 
+/-- A change of `lock` takes effect at the next click; a chart that no longer locks lets its cursor go. -/
+private def relock (c : Chart) (value : Option String) : IO Unit := do
+  match Lock.parse value with
+  | .error message => fail c message []
+  | .ok mode =>
+    c.lockMode.set mode
+    if mode == .off then c.locked.set false
+
 /-- A change of `interaction` takes effect for the next gesture, without reloading the chart; a selection that is no longer wanted loses its band. -/
 private def reinput (c : Chart) (value : Option String) : IO Unit := do
   match Interaction.parse value with
@@ -1238,6 +1301,7 @@ private def changed (loader : Loader) (args : Array Data) : Async Unit := do
       match args[1]? with
       | some (.string "group") => regroup c (← getAttr c.el "group")
       | some (.string "cursor") => recursor c (← getAttr c.el "cursor")
+      | some (.string "lock") => relock c (← getAttr c.el "lock")
       | some (.string "interaction") => reinput c (← getAttr c.el "interaction")
       | some (.string "chart-title") => setTitle c (← getAttr c.el "chart-title")
       | some (.string "tooltip") | some (.string "legend") | some (.string "number-format")
@@ -1250,7 +1314,7 @@ private def define (tag : String) (loader : Loader) (resizes buttons : Bool) : I
   if buttons then handleButtons
   redrawAll.set do
     for (_, chart) in (← live.get) do invalidate chart
-  defineElement tag #["src", "log-level", "group", "cursor", "interaction", "tooltip", "legend", "number-format", "chart-title", "theme", "highlight", "focus",
+  defineElement tag #["src", "log-level", "group", "cursor", "interaction", "tooltip", "legend", "number-format", "chart-title", "theme", "highlight", "focus", "lock",
       "axis-title-left", "axis-title-right", "axis-title-top", "axis-title-bottom"]
     (← Function.ofFn (connect loader resizes · *> pure .undefined))
     (← Function.ofSyncFn disconnect)

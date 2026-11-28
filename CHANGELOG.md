@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.34.0]
+
+- The `by-label` word of the `focus` attribute shares the focused series with the charts of the group by its name, whatever their series order.
+- The `lock` attribute (`shared` or `local`) makes a click hold the cursor until the next click, on the whole group or on the chart clicked alone; without it nothing changes.
+
 ## [0.33.0]
 
 - The `select-xy` word of the `interaction` attribute selects a rectangle, with a grip at each edge; the `inkproof-select` event gains `yStart` and `yEnd`, and the other charts of the group show both ranges.
