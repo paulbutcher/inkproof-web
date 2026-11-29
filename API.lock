@@ -4,17 +4,22 @@ theorem Inkproof.Web.Access.cursorText_eq : ∀ (a : Inkproof.Web.Access) (n : I
 field Inkproof.Web.Access.groups : Inkproof.Web.Access → Array Inkproof.Web.ValueGroup
 field Inkproof.Web.Access.header : Inkproof.Web.Access → Array String
 field Inkproof.Web.Access.items : Inkproof.Web.Access → Array Inkproof.Web.Item
-constructor Inkproof.Web.Access.mk : String → Array String → Nat → Option String → Array String → Array (Array String) → Option (Inkproof.Viewport.ViewConfig Float) → Float × Float → Array Inkproof.Web.Trace → Array Inkproof.Web.ValueGroup → Array Inkproof.Web.Item → Inkproof.Web.Access
+constructor Inkproof.Web.Access.mk : String → Array String → Nat → Option String → Array String → Array (Array String) → Option (Inkproof.Viewport.ViewConfig Float) → Inkproof.Web.YScale → Float × Float → Array Inkproof.Web.Trace → Array Inkproof.Web.ValueGroup → Array Inkproof.Web.Item → Inkproof.Web.Access
 field Inkproof.Web.Access.name : Inkproof.Web.Access → String
 field Inkproof.Web.Access.plotOrigin : Inkproof.Web.Access → Float × Float
 field Inkproof.Web.Access.points : Inkproof.Web.Access → Nat
 field Inkproof.Web.Access.rows : Inkproof.Web.Access → Array (Array String)
+def Inkproof.Web.Access.scaled : Inkproof.Web.Access → Inkproof.Web.Access
+theorem Inkproof.Web.Access.scaled_linear : ∀ (a : Inkproof.Web.Access), a.yScale = Inkproof.Web.YScale.linear → a.scaled.view = a.view
+theorem Inkproof.Web.Access.scaled_traces : ∀ (a : Inkproof.Web.Access), a.scaled.traces = Array.map (fun t => { name := t.name, color := t.color, xs := t.xs, ys := t.ys, hidden := t.hidden, hollow := t.hollow, sizes := t.sizes, labels := t.labels, toLeft := t.toLeft, yScale := a.yScale, suffix := t.suffix, decimals := t.decimals }) a.traces
+theorem Inkproof.Web.Access.scaled_view : ∀ (a : Inkproof.Web.Access), a.scaled.view = Option.map a.yScale.config a.view
 field Inkproof.Web.Access.series : Inkproof.Web.Access → Array String
 field Inkproof.Web.Access.summary : Inkproof.Web.Access → Option String
 def Inkproof.Web.Access.summaryText : Inkproof.Web.Access → Option (Inkproof.Viewport.View Float) → String
 theorem Inkproof.Web.Access.summaryText_some : ∀ (a : Inkproof.Web.Access) (s : String) (v : Option (Inkproof.Viewport.View Float)), a.summary = Option.some s → a.summaryText v = s
 field Inkproof.Web.Access.traces : Inkproof.Web.Access → Array Inkproof.Web.Trace
 field Inkproof.Web.Access.view : Inkproof.Web.Access → Option (Inkproof.Viewport.ViewConfig Float)
+field Inkproof.Web.Access.yScale : Inkproof.Web.Access → Inkproof.Web.YScale
 structure Inkproof.Web.BoxConfig : Type
 field Inkproof.Web.BoxConfig.axes : Inkproof.Web.BoxConfig → Inkproof.Viewport.Gesture.Axes
 def Inkproof.Web.BoxConfig.axesFor : Inkproof.Web.BoxConfig → Float → Float → Inkproof.Viewport.Gesture.Axes
@@ -581,8 +586,8 @@ def Inkproof.Web.Trace.lastValue : Inkproof.Web.Trace → Option Float
 theorem Inkproof.Web.Trace.lastValue_eq : ∀ (t : Inkproof.Web.Trace), t.lastValue = t.ys.back?.bind fun y => if y.isNaN = Bool.true then Option.none else Option.some y
 theorem Inkproof.Web.Trace.lastValue_not_nan : ∀ (t : Inkproof.Web.Trace) (v : Float), t.lastValue = Option.some v → v.isNaN = Bool.false
 def Inkproof.Web.Trace.leftY : Inkproof.Web.Trace → Float → Float
-theorem Inkproof.Web.Trace.leftY_eq : ∀ (t : Inkproof.Web.Trace) (y : Float), t.leftY y = t.toLeft.slope * y + t.toLeft.offset
-constructor Inkproof.Web.Trace.mk : String → String → Array Float → Array Float → Bool → Bool → Array Float → Array String → Inkproof.Scale.Affine Float → String → Option Nat → Inkproof.Web.Trace
+theorem Inkproof.Web.Trace.leftY_eq : ∀ (t : Inkproof.Web.Trace) (y : Float), t.leftY y = t.yScale.forward (t.toLeft.slope * y + t.toLeft.offset)
+constructor Inkproof.Web.Trace.mk : String → String → Array Float → Array Float → Bool → Bool → Array Float → Array String → Inkproof.Scale.Affine Float → Inkproof.Web.YScale → String → Option Nat → Inkproof.Web.Trace
 field Inkproof.Web.Trace.name : Inkproof.Web.Trace → String
 def Inkproof.Web.Trace.nearestPoint : Inkproof.Web.Trace → Float → Option (Float × Float)
 theorem Inkproof.Web.Trace.nearestPoint_eq : ∀ (t : Inkproof.Web.Trace) (x : Float), t.nearestPoint x = Inkproof.Web.nearestBy (t.xs.zip t.ys) x
@@ -599,6 +604,7 @@ def Inkproof.Web.Trace.valueAt : Inkproof.Web.Trace → Float → Option Float
 theorem Inkproof.Web.Trace.valueAt_eq : ∀ (t : Inkproof.Web.Trace) (x : Float), t.valueAt x = (t.nearestPoint x).bind fun p => if p.snd.isNaN = Bool.true then Option.none else Option.some p.snd
 theorem Inkproof.Web.Trace.valueAt_not_nan : ∀ (t : Inkproof.Web.Trace) (x v : Float), t.valueAt x = Option.some v → v.isNaN = Bool.false
 field Inkproof.Web.Trace.xs : Inkproof.Web.Trace → Array Float
+field Inkproof.Web.Trace.yScale : Inkproof.Web.Trace → Inkproof.Web.YScale
 field Inkproof.Web.Trace.ys : Inkproof.Web.Trace → Array Float
 structure Inkproof.Web.ValueGroup : Type
 field Inkproof.Web.ValueGroup.color : Inkproof.Web.ValueGroup → String
@@ -632,6 +638,25 @@ def Inkproof.Web.WheelMode.zooms : Inkproof.Web.WheelMode → Bool → Bool → 
 theorem Inkproof.Web.WheelMode.zooms_ctrl : ∀ (ctrl cmd : Bool), Inkproof.Web.WheelMode.ctrl.zooms ctrl cmd = (ctrl || cmd)
 theorem Inkproof.Web.WheelMode.zooms_off : ∀ (ctrl cmd : Bool), Inkproof.Web.WheelMode.off.zooms ctrl cmd = Bool.false
 theorem Inkproof.Web.WheelMode.zooms_zoom : ∀ (ctrl cmd : Bool), Inkproof.Web.WheelMode.zoom.zooms ctrl cmd = Bool.true
+inductive Inkproof.Web.YScale : Type
+def Inkproof.Web.YScale.config : Inkproof.Web.YScale → Inkproof.Viewport.ViewConfig Float → Inkproof.Viewport.ViewConfig Float
+theorem Inkproof.Web.YScale.config_linear : ∀ (c : Inkproof.Viewport.ViewConfig Float), Inkproof.Web.YScale.linear.config c = c
+theorem Inkproof.Web.YScale.config_x : ∀ (s : Inkproof.Web.YScale) (c : Inkproof.Viewport.ViewConfig Float), (s.config c).x = c.x
+theorem Inkproof.Web.YScale.config_y_home : ∀ (s : Inkproof.Web.YScale) (c : Inkproof.Viewport.ViewConfig Float), s ≠ Inkproof.Web.YScale.linear → (s.config c).y.home = { start := s.forward c.y.home.start, span := s.forward (c.y.home.start + c.y.home.span) - s.forward c.y.home.start }
+constructor Inkproof.Web.YScale.custom : (Float → Float) → (Float → Float) → Inkproof.Web.YScale
+def Inkproof.Web.YScale.forward : Inkproof.Web.YScale → Float → Float
+theorem Inkproof.Web.YScale.forward_custom : ∀ (f g : Float → Float) (y : Float), (Inkproof.Web.YScale.custom f g).forward y = f y
+theorem Inkproof.Web.YScale.forward_linear : ∀ (y : Float), Inkproof.Web.YScale.linear.forward y = y
+theorem Inkproof.Web.YScale.forward_log : ∀ (y : Float), Inkproof.Web.YScale.log.forward y = y.log10
+theorem Inkproof.Web.YScale.forward_symlog : ∀ (c y : Float), (Inkproof.Web.YScale.symlog c).forward y = (y / c).asinh
+def Inkproof.Web.YScale.inverse : Inkproof.Web.YScale → Float → Float
+theorem Inkproof.Web.YScale.inverse_custom : ∀ (f g : Float → Float) (u : Float), (Inkproof.Web.YScale.custom f g).inverse u = g u
+theorem Inkproof.Web.YScale.inverse_linear : ∀ (u : Float), Inkproof.Web.YScale.linear.inverse u = u
+theorem Inkproof.Web.YScale.inverse_log : ∀ (u : Float), Inkproof.Web.YScale.log.inverse u = Float.pow 10 u
+theorem Inkproof.Web.YScale.inverse_symlog : ∀ (c u : Float), (Inkproof.Web.YScale.symlog c).inverse u = c * u.sinh
+constructor Inkproof.Web.YScale.linear : Inkproof.Web.YScale
+constructor Inkproof.Web.YScale.log : Inkproof.Web.YScale
+constructor Inkproof.Web.YScale.symlog : Float → Inkproof.Web.YScale
 def Inkproof.Web.backingPx : Nat → Inkproof.Web.Milli → Nat
 theorem Inkproof.Web.backingPx_close : ∀ {css : Nat} (ratio : Inkproof.Web.Milli), 1000 ≤ css * ratio + 500 → css ≠ 0 → Inkproof.Web.backingPx css ratio * 1000 ≤ css * ratio + 500 ∧ css * ratio < Inkproof.Web.backingPx css ratio * 1000 + 500
 theorem Inkproof.Web.backingPx_pos : ∀ {css : Nat}, 0 < css → ∀ (ratio : Inkproof.Web.Milli), 0 < Inkproof.Web.backingPx css ratio

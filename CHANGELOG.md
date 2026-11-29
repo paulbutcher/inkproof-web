@@ -3,6 +3,7 @@
 ## [0.37.0]
 
 - A `Trace` has a `suffix` and `decimals` for its y values in the legend and tooltip, such as `" %"` and 2 for `CPU: 12.50 %`; `showSeries` writes them.
+- `Access.yScale` puts a chart on a log, symlog or supplied y scale, with the cursor, tooltip, zoom and selection following it and reporting data values.
 
 ## [0.36.0]
 

@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import Inkproof.Float.OrdFloat
 import Inkproof.Scale
 import Inkproof.Viewport.View
+import Inkproof.Web.YScale
 
 namespace Inkproof.Web
 
@@ -25,6 +26,8 @@ structure Trace where
   labels : Array String := #[]
   /-- The series' y values are on an axis of their own: its slope and offset take a value `y` to `slope * y + offset` in the first y axis's coordinates, where the series is drawn and its points are found. -/
   toLeft : Affine Float := ⟨1, 0⟩
+  /-- How the chart maps y values, in the first y axis's coordinates, to the coordinates its view is linear in. -/
+  yScale : YScale := .linear
   /-- Text written after the series' y values in the legend and tooltip, such as a unit. -/
   suffix : String := ""
   /-- The decimals of the series' y values in the legend and tooltip; none leaves them to the chart's number format. -/
@@ -32,10 +35,10 @@ structure Trace where
 
 namespace Trace
 
-/-- A y value of the series in the first y axis's coordinates. -/
-def leftY (t : Trace) (y : Float) : Float := t.toLeft.apply y
+/-- A y value of the series in the coordinates of the view: first mapped to the first y axis's, then by the chart's y scale. -/
+def leftY (t : Trace) (y : Float) : Float := t.yScale.forward (t.toLeft.apply y)
 
-theorem leftY_eq (t : Trace) (y : Float) : t.leftY y = t.toLeft.slope * y + t.toLeft.offset := rfl
+theorem leftY_eq (t : Trace) (y : Float) : t.leftY y = t.yScale.forward (t.toLeft.slope * y + t.toLeft.offset) := rfl
 
 /-- The trace with its points in pixels from the plot's top left under `view`, y upwards on the screen. -/
 def onScreen (config : ViewConfig Float) (view : View Float) (t : Trace) : Trace :=

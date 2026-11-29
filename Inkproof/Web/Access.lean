@@ -8,6 +8,7 @@ import Inkproof.Float.RatLemmas
 import Inkproof.Viewport.View
 import Inkproof.Web.Item
 import Inkproof.Web.Probe
+import Inkproof.Web.YScale
 
 namespace Inkproof.Web
 
@@ -131,8 +132,10 @@ structure Access where
   summary : Option String := none
   header : Array String := #[]
   rows : Array (Array String) := #[]
-  /-- Without it the chart has no view for keys to change. -/
+  /-- Without it the chart has no view for keys to change. Its y home is in data values; with a `yScale` the host keeps the view in the scale's coordinates, so zoom limits and key steps on y are in those. -/
   view : Option (ViewConfig Float) := none
+  /-- The map from data y values to the coordinates the view is linear in. The cursor's and tooltip's y values, and the bounds of events, are data values. -/
+  yScale : YScale := .linear
   /-- Where the plot's top left lies in the element, in CSS pixels; its size is the view configuration's two lengths. Pointer positions are taken from here. -/
   plotOrigin : Float × Float := (0, 0)
   /-- The series' points, which the tooltip and legend read; without them a chart has neither. -/
@@ -201,6 +204,17 @@ def cursorText (a : Access) (n : Nav) : String :=
 theorem cursorText_eq (a : Access) (n : Nav) :
     a.cursorText n =
       s!"{(a.series[n.series]?).getD s!"series {n.series + 1}"}, point {n.point + 1} of {a.points}" := rfl
+
+/-- The access as the host reads it: the view's y home and every trace's points in the `yScale`'s coordinates. Apply it once, to what the application gave. -/
+def scaled (a : Access) : Access :=
+  { a with view := a.view.map a.yScale.config, traces := a.traces.map fun t => { t with yScale := a.yScale } }
+
+theorem scaled_view (a : Access) : a.scaled.view = a.view.map a.yScale.config := rfl
+
+theorem scaled_traces (a : Access) : a.scaled.traces = a.traces.map fun t => { t with yScale := a.yScale } := rfl
+
+theorem scaled_linear (a : Access) (h : a.yScale = .linear) : a.scaled.view = a.view := by
+  simp [scaled, h, show YScale.config .linear = id from funext YScale.config_linear]
 
 end Access
 

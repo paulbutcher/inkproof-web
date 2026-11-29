@@ -69,6 +69,11 @@ def accessibleScene (src : String) : Async Scene := do
   let scene ← fetchScene src
   return { scene with access := accessibleAccess }
 
+/-- The accessible scene on a symmetric logarithmic y scale, with y from 0 to 100. -/
+def symlogScene (src : String) : Async Scene := do
+  let scene ← accessibleScene src
+  return { scene with access := { scene.access with yScale := .symlog 1 } }
+
 /-- The accessible scene with its series in the opposite order. -/
 def reversedScene (src : String) : Async Scene := do
   let scene ← accessibleScene src
@@ -191,6 +196,7 @@ def main : IO Unit := do
     base.set (some scene)
     return scene
   register "inkproof-reversed-chart" reversedScene
+  register "inkproof-symlog-chart" symlogScene
   register "inkproof-values-chart" groupedValuesScene
   register "inkproof-huge-chart" hugeScene
   register "inkproof-inset-chart" insetScene

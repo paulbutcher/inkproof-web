@@ -148,6 +148,28 @@ def secondAxisCase : TestCase :=
     check (a == b) s!"{a} {b}"
     check ((Tooltip.single none true #[t] ⟨0, 0, 25, 5⟩).getD "" == "R: 25, 5") "tooltip y"
 
+/-- On a symmetric logarithmic y scale a value is placed by its scale coordinate, and the data value under a screen position is the scale's inverse of the view's cursor, not the range's linear interpolation. -/
+def yScaleCase : TestCase :=
+  .mk "a symlog y scale places values and reads them back" do
+    let axis : Inkproof.Viewport.Interval.Config Float :=
+      { length := 200, minSpan := 0.1, maxSpan := 100, home := ⟨-100, 200⟩, keyZoom := 2, keyPan := 0.25 }
+    let trace : Trace := { name := "a", color := "#000", xs := #[0, 1, 2], ys := #[0, 10, -10] }
+    let access := ({ yScale := .symlog 1, view := some ⟨axis, axis⟩, traces := #[trace] } : Access).scaled
+    let some config := access.view | check false "no view"
+    let view := Inkproof.Viewport.View.home config
+    let some t := access.traces[0]? | check false "no trace"
+    let ys := (t.onScreen config view).ys
+    check (ys[0]! == 100 && (ys[1]! + ys[2]! - 200).abs < 1e-9 && ys[1]! < 100) s!"{ys}"
+    forAll 100 (fun g =>
+        let (y, g) := g.below 20000
+        (y.toFloat / 100 - 100, g))
+      fun y =>
+        let u := YScale.forward (.symlog 1) y
+        let sy := config.y.length - view.y.toScreen config.y u
+        let v := Inkproof.Viewport.Gesture.toView config ⟨100, sy⟩
+        let back := YScale.inverse (.symlog 1) (Inkproof.Viewport.View.cursor config view v.1 v.2).2
+        check ((back - y).abs < 1e-6 * (1 + y.abs)) s!"{y} {back}"
+
 /-- Bubbles as traces with sizes and labels: for any pointer, the tooltip names the visible bubble nearest its centre, with its label and size. -/
 def bubbleCase : TestCase :=
   .mk "the tooltip names the visible bubble nearest the pointer" do
@@ -292,6 +314,6 @@ def seriesDecodeCase : TestCase :=
     check (ok && bad) "series decode"
 
 def tests : List TestCase :=
-  [focusParseCase, focusLabelCase, focusChooseCase, hiddenApplyCase, seriesDecodeCase, secondAxisCase, bubbleCase, markerCase, markerHollowCase, markerNearestCase, cursorErrorCase, tooltipPlaceCase, tooltipParseCase, legendWordsCase, seriesFormatCase, sizingCase, cacheCase, unmeasuredCase, logCase, attrCase, interactionErrorCase, facetSizeCase, legendGapCase, numberFormatCase, showFloatCase]
+  [focusParseCase, focusLabelCase, focusChooseCase, hiddenApplyCase, seriesDecodeCase, secondAxisCase, yScaleCase, bubbleCase, markerCase, markerHollowCase, markerNearestCase, cursorErrorCase, tooltipPlaceCase, tooltipParseCase, legendWordsCase, seriesFormatCase, sizingCase, cacheCase, unmeasuredCase, logCase, attrCase, interactionErrorCase, facetSizeCase, legendGapCase, numberFormatCase, showFloatCase]
 
 end InkproofWebTest

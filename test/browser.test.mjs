@@ -1464,3 +1464,27 @@ test('a tooltip with words that contradict each other is refused', async () => {
   assert.equal((await page.evaluate(() => window.errors)).length, 1);
   await context.close();
 });
+
+test('a symlog y scale reads the data value under the pointer and zooms about it', async () => {
+  const { page, context } = await open('/symlog.html');
+  await drawn(page, 1);
+  await page.evaluate(() => {
+    window.pointers = []; window.views = [];
+    const el = document.querySelector('inkproof-symlog-chart');
+    el.addEventListener('inkproof-pointer', e => window.pointers.push(e.detail));
+    el.addEventListener('inkproof-view', e => window.views.push(e.detail));
+    const rect = el.getBoundingClientRect();
+    el.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: rect.left + 100, clientY: rect.top + 100, pointerType: 'mouse', isPrimary: true }));
+  });
+  const [p] = await page.evaluate(() => window.pointers);
+  // Half way up a 0 to 100 axis of asinh(y) is asinh(100) / 2, which is y of about 7.
+  assert.ok(p.y > 6 && p.y < 8, `the middle of the plot reads ${p.y}, not the linear 50`);
+  await page.evaluate(() => {
+    const el = document.querySelector('inkproof-symlog-chart');
+    const rect = el.getBoundingClientRect();
+    el.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, clientX: rect.left + 100, clientY: rect.top + 100, deltaY: -200 }));
+  });
+  const view = await page.evaluate(() => window.views.at(-1));
+  assert.ok(view.yEnd < 100 && view.yStart >= 0, `zooming in narrows the data range: ${JSON.stringify(view)}`);
+  await context.close();
+});

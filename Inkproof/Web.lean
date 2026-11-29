@@ -31,5 +31,6 @@ import Inkproof.Web.Focus
 import Inkproof.Web.Lock
 import Inkproof.Web.Numbers
 import Inkproof.Web.ChartTheme
+import Inkproof.Web.YScale
 
 /-! # Inkproof.Web -/

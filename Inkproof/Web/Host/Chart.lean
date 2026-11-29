@@ -523,8 +523,9 @@ private def publish (c : Chart) (access : Access) : IO Unit := do
 private def announceView (c : Chart) (scene : Scene) (view : View Float) : IO Unit := do
   let x := view.x
   let y := view.y
+  let data := scene.access.yScale.inverse
   dispatch c.el "inkproof-view" (obj [("xStart", toJS x.start), ("xEnd", toJS (x.start + x.span)),
-    ("yStart", toJS y.start), ("yEnd", toJS (y.start + y.span))])
+    ("yStart", toJS (data y.start)), ("yEnd", toJS (data (y.start + y.span)))])
   refreshSummary c scene.access
   setText c (scene.access.summaryText (some view))
 
@@ -545,8 +546,12 @@ private def applyBand (c : Chart) (band : Option (Selection.Band Float)) (y : Op
   let edge (b : Option (Selection.Band Float)) (f : Selection.Band Float → Float) : Data := match b with
     | some b => toJS (f b)
     | none => .null
+  let scale := ((← c.scene.get).map (·.access.yScale)).getD .linear
+  let yEdge (b : Option (Selection.Band Float)) (f : Selection.Band Float → Float) : Data := match b with
+    | some b => toJS (scale.inverse (f b))
+    | none => .null
   let xs := [("xStart", edge band (·.lo)), ("xEnd", edge band (·.hi))]
-  let ys := if (← c.selectMode.get).hasY then [("yStart", edge y (·.lo)), ("yEnd", edge y (·.hi))] else []
+  let ys := if (← c.selectMode.get).hasY then [("yStart", yEdge y (·.lo)), ("yEnd", yEdge y (·.hi))] else []
   dispatch c.el "inkproof-select" (obj (xs ++ ys))
   invalidate c
 
@@ -621,11 +626,12 @@ private def showHighlight (c : Chart) (scene : Scene) : IO (Option String) := do
   let off : IO (Option String) := do el.set "display" "none"; return none
   let (true, some (x, some y), some config) := (← c.highlightOn.get, ← c.cursor.get, scene.access.view) | off
   let view := ((← c.nav.get).map (·.view)).getD (View.home config)
-  let some i := Item.hit scene.access.items x y | off
+  let scale := scene.access.yScale
+  let some i := Item.hit scene.access.items x (scale.inverse y) | off
   let some item := scene.access.items[i]? | off
   let (ox, oy) := scene.access.plotOrigin
   let sx (v : Float) := view.x.toScreen config.x v
-  let sy (v : Float) := config.y.length - view.y.toScreen config.y v
+  let sy (v : Float) := config.y.length - view.y.toScreen config.y (scale.forward v)
   let (l, t, w, h) := Item.screenRect (sx item.x0) (sy item.y0) (sx item.x1) (sy item.y1) config.x.length config.y.length
   let canvasTop ← c.canvas.get "offsetTop" Float
   el.set "left" s!"{ox + l}px"
@@ -712,7 +718,7 @@ private def showLegend (c : Chart) (scene : Scene) : IO Unit := do
   let cursorX := cursor.map (·.1)
   let fmt ← c.numberFormat.get
   if let some (x, y) := cursor then
-    if let some text := Legend.readout fmt style.showX style.showY x y then
+    if let some text := Legend.readout fmt style.showX style.showY x (y.map scene.access.yScale.inverse) then
       let readout ← newElement doc "div"
       readout.set "className" "readout"
       readout.set "textContent" text
@@ -982,7 +988,8 @@ private def onPointerMove (c : Chart) (event : Value) : IO Unit := do
   if Gesture.inside navConfig.view p then
     let v := Gesture.toView navConfig.view p
     let d := View.cursor navConfig.view ((← c.nav.get).getD nav).view v.1 v.2
-    dispatch c.el "inkproof-pointer" (obj [("x", toJS d.1), ("y", toJS d.2)])
+    let scale := ((← c.scene.get).map (·.access.yScale)).getD .linear
+    dispatch c.el "inkproof-pointer" (obj [("x", toJS d.1), ("y", toJS (scale.inverse d.2))])
     moveCursor c (some (d.1, some d.2))
     shareCursor c (some d.1)
   else
@@ -1080,6 +1087,7 @@ private def load (c : Chart) (loader : Loader) : Async Unit := do
       let scene ← loader attrs.src sizes.1 sizes.2 (← c.theme.get) (← axisTitles c)
       -- A newer load or a disconnect has overtaken this one.
       if (← c.generation.get) == generation && (← c.alive.get) then
+        let scene := { scene with access := scene.access.scaled }
         c.scene.set (some scene)
         syncTouch c
         adoptTraces c scene
@@ -1099,6 +1107,7 @@ private def chartOfElement (el : Value) : IO (Option Chart) := do
 def setScene (el : Value) (scene : Scene) : IO Unit := do
   let some c ← chartOfElement el | return
   unless (← c.alive.get) do return
+  let scene := { scene with access := scene.access.scaled }
   let kept := (← c.nav.get).map (Nav.clamp scene.access.points scene.access.series.size)
   c.scene.set (some scene)
   syncTouch c
