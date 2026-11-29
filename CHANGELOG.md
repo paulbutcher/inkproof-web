@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.36.0]
+
+- A `button[data-lock]` switches a chart's `lock` attribute between `shared` and `local`, with the `buttons` option of `Host.register`; `Lock.toggled` is the rule.
+
 ## [0.35.0]
 
 - A press on a `select-x` or `select-xy` chart whose selection covers the whole range, as a chart in a group shows before anything is selected, draws a new selection instead of grabbing it.

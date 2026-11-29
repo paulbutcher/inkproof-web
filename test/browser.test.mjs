@@ -845,6 +845,11 @@ test('buttons reset and unlink charts with no page script, and the page decodes 
   });
   const [x, y] = (await page.locator('#reading').textContent()).split(' ').map(Number);
   assert.ok(Number.isFinite(x) && Number.isFinite(y));
+  const lock = () => page.evaluate(() => document.getElementById('b').getAttribute('lock'));
+  await page.click('#lock');
+  assert.equal(await lock(), 'shared');
+  await page.click('#lock');
+  assert.equal(await lock(), 'local');
   assert.deepEqual(await page.evaluate(() => window.errors), []);
   await context.close();
 });

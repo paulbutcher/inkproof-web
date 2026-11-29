@@ -1171,7 +1171,7 @@ private def buttonTarget (event : Value) (name : String) : IO (Option (Value × 
     return none
   return some (button, el)
 
-/-- Answer clicks on `button[data-reset]`, which resets the chart whose id it holds, and on `button[data-unlink]`, which takes that chart out of its group, or puts it back in the one the button's `data-group` names. -/
+/-- Answer clicks on `button[data-reset]`, which resets the chart whose id it holds, on `button[data-unlink]`, which takes that chart out of its group, or puts it back in the one the button's `data-group` names, and on `button[data-lock]`, which switches that chart's `lock` between `shared` and `local`. -/
 private def handleButtons : IO Unit := do
   if ← buttonsHandled.get then return
   buttonsHandled.set true
@@ -1182,6 +1182,8 @@ private def handleButtons : IO Unit := do
       match Group.toggled (← getAttr el "group") (← getAttr button "data-group") with
       | some name => el.callMethod "setAttribute" #[toJS "group", toJS name] Unit
       | none => el.callMethod "removeAttribute" #[toJS "group"] Unit
+    if let some (_, el) ← buttonTarget event "data-lock" then
+      el.callMethod "setAttribute" #[toJS "lock", toJS (Lock.toggled (← getAttr el "lock"))] Unit
     return .undefined
   (← (← global).get "document").callMethod "addEventListener" #[toJS "click", toJS click] Unit
 

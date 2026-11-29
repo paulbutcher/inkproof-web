@@ -27,6 +27,17 @@ theorem parse_shared : parse (some "shared") = .ok .shared := rfl
 
 theorem parse_local : parse (some "local") = .ok .kept := rfl
 
+/-- The `lock` attribute a chart has after a button toggles it: `local` if it was `shared`, else `shared`. -/
+def toggled : Option String → String
+  | some "shared" => "local"
+  | _ => "shared"
+
+theorem toggled_shared : toggled (some "shared") = "local" := rfl
+
+theorem toggled_local : toggled (some "local") = "shared" := rfl
+
+theorem toggled_none : toggled none = "shared" := rfl
+
 end Lock
 
 end Inkproof.Web

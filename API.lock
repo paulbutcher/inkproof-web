@@ -326,6 +326,10 @@ theorem Inkproof.Web.Lock.parse_local : Inkproof.Web.Lock.parse (Option.some "lo
 theorem Inkproof.Web.Lock.parse_none : Inkproof.Web.Lock.parse Option.none = Except.ok Inkproof.Web.Lock.off
 theorem Inkproof.Web.Lock.parse_shared : Inkproof.Web.Lock.parse (Option.some "shared") = Except.ok Inkproof.Web.Lock.shared
 constructor Inkproof.Web.Lock.shared : Inkproof.Web.Lock
+def Inkproof.Web.Lock.toggled : Option String → String
+theorem Inkproof.Web.Lock.toggled_local : Inkproof.Web.Lock.toggled (Option.some "local") = "shared"
+theorem Inkproof.Web.Lock.toggled_none : Inkproof.Web.Lock.toggled Option.none = "shared"
+theorem Inkproof.Web.Lock.toggled_shared : Inkproof.Web.Lock.toggled (Option.some "shared") = "local"
 structure Inkproof.Web.Marker : Type
 field Inkproof.Web.Marker.color : Inkproof.Web.Marker → String
 field Inkproof.Web.Marker.filled : Inkproof.Web.Marker → Bool
