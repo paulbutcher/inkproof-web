@@ -25,6 +25,10 @@ structure Trace where
   labels : Array String := #[]
   /-- The series' y values are on an axis of their own: its slope and offset take a value `y` to `slope * y + offset` in the first y axis's coordinates, where the series is drawn and its points are found. -/
   toLeft : Affine Float := ⟨1, 0⟩
+  /-- Text written after the series' y values in the legend and tooltip, such as a unit. -/
+  suffix : String := ""
+  /-- The decimals of the series' y values in the legend and tooltip; none leaves them to the chart's number format. -/
+  decimals : Option Nat := none
 
 namespace Trace
 

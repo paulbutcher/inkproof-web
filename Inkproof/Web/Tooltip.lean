@@ -123,7 +123,7 @@ def single (fmt : Option Inkproof.Axis.NumberFormat) (showX : Bool) (traces : Ar
   let name := match t.labels[c.point]? with
     | some l => s!"{t.name}, {l}"
     | none => t.name
-  let values := (if showX then [showNumber fmt x] else []) ++ [showNumber fmt y] ++
+  let values := (if showX then [showNumber fmt x] else []) ++ [showSeries fmt t.decimals t.suffix y] ++
     ((t.sizes[c.point]?).map (showNumber fmt)).toList
   some (name ++ ": " ++ ", ".intercalate values)
 
@@ -131,7 +131,7 @@ theorem single_eq (fmt : Option Inkproof.Axis.NumberFormat) (showX : Bool) (trac
     (ht : traces[c.series]? = some t) (hx : t.xs[c.point]? = some x) (hy : t.ys[c.point]? = some y) :
     single fmt showX traces c =
       some ((match t.labels[c.point]? with | some l => s!"{t.name}, {l}" | none => t.name) ++ ": " ++
-        ", ".intercalate ((if showX then [showNumber fmt x] else []) ++ [showNumber fmt y] ++
+        ", ".intercalate ((if showX then [showNumber fmt x] else []) ++ [showSeries fmt t.decimals t.suffix y] ++
           ((t.sizes[c.point]?).map (showNumber fmt)).toList)) := by
   simp [single, ht, hx, hy]
 
@@ -140,7 +140,7 @@ theorem single_plain (fmt : Option Inkproof.Axis.NumberFormat) (showX : Bool) (t
     (ht : traces[c.series]? = some t) (hx : t.xs[c.point]? = some x) (hy : t.ys[c.point]? = some y)
     (hl : t.labels[c.point]? = none) (hs : t.sizes[c.point]? = none) :
     single fmt showX traces c =
-      some (if showX then s!"{t.name}: {showNumber fmt x}, {showNumber fmt y}" else s!"{t.name}: {showNumber fmt y}") := by
+      some (if showX then s!"{t.name}: {showNumber fmt x}, {showSeries fmt t.decimals t.suffix y}" else s!"{t.name}: {showSeries fmt t.decimals t.suffix y}") := by
   cases showX <;> simp [single, ht, hx, hy, hl, hs, String.append_assoc] <;> rfl
 
 /-- What a shared tooltip at the cursor's x reads: the x unless left out, then a line for each visible series with its value there. None when no series is visible. -/

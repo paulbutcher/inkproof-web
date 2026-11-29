@@ -160,6 +160,18 @@ def showNumber (fmt : Option Inkproof.Axis.NumberFormat) (x : Float) : String :=
 theorem showNumber_eq (fmt : Option Inkproof.Axis.NumberFormat) (x : Float) :
     showNumber fmt x = (fmt.bind (·.format x)).getD (showFloat x) := rfl
 
+/-- A series' value as its legend and tooltip write it: `y` in the format, with `decimals` in place of the format's precision where given, then `suffix`. -/
+def showSeries (fmt : Option Inkproof.Axis.NumberFormat) (decimals : Option Nat) (suffix : String) (y : Float) : String :=
+  showNumber (decimals.elim fmt fun n => some { fmt.getD {} with precision := some n }) y ++ suffix
+
+theorem showSeries_eq (fmt : Option Inkproof.Axis.NumberFormat) (decimals : Option Nat) (suffix : String) (y : Float) :
+    showSeries fmt decimals suffix y =
+      showNumber (decimals.elim fmt fun n => some { fmt.getD {} with precision := some n }) y ++ suffix := rfl
+
+theorem showSeries_plain (fmt : Option Inkproof.Axis.NumberFormat) (y : Float) :
+    showSeries fmt none "" y = showNumber fmt y := by
+  simp [showSeries]
+
 /-- A summary from the chart's name, series and visible x range. -/
 def describe (name : String) (series : Array String) (xStart xEnd : Float) : String :=
   let names := ", ".intercalate series.toList

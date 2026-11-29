@@ -17,6 +17,8 @@ structure LegendRow where
   last : Bool
   /-- A text read in place of `value`. -/
   word : Option String := none
+  suffix : String := ""
+  decimals : Option Nat := none
 
 /-- The entry of `ps` whose position is nearest `x`, among those with a position; the first of equally near ones. -/
 def nearestBy {α : Type} (ps : Array (Float × α)) (x : Float) : Option (Float × α) :=
@@ -180,7 +182,8 @@ namespace Legend
 /-- The rows for `traces` with the cursor at data position `x`; with none each shows its series' last value. -/
 def rows (traces : Array Trace) (x : Option Float) : Array LegendRow :=
   traces.map fun t =>
-    { name := t.name, color := t.color, hidden := t.hidden, value := x.elim t.lastValue t.valueAt, last := x.isNone }
+    { name := t.name, color := t.color, hidden := t.hidden, value := x.elim t.lastValue t.valueAt, last := x.isNone,
+      suffix := t.suffix, decimals := t.decimals }
 
 /-- The rows for a group of values, one for each label, at the group's x nearest the cursor at `x`, or at its last x with no cursor. -/
 def groupRows (g : ValueGroup) (x : Option Float) : Array LegendRow :=
@@ -210,7 +213,7 @@ theorem groupRows_last (g : ValueGroup) : ∀ r ∈ groupRows g none, r.last = t
 
 /-- What a row reads as: its name, then its text, else its value, else a dash, marked when it is the last value. -/
 def text (fmt : Option Inkproof.Axis.NumberFormat) (r : LegendRow) : String :=
-  s!"{r.name}: {r.word.getD ((r.value.map (showNumber fmt)).getD "-")}{if r.last then " (last)" else ""}"
+  s!"{r.name}: {r.word.getD ((r.value.map (showSeries fmt r.decimals r.suffix)).getD "-")}{if r.last then " (last)" else ""}"
 
 theorem rows_size (traces : Array Trace) (x : Option Float) : (rows traces x).size = traces.size := by
   simp [rows]
@@ -218,14 +221,15 @@ theorem rows_size (traces : Array Trace) (x : Option Float) : (rows traces x).si
 theorem rows_getElem? (traces : Array Trace) (x : Option Float) (i : Nat) :
     (rows traces x)[i]? =
       traces[i]?.map fun t =>
-        { name := t.name, color := t.color, hidden := t.hidden, value := x.elim t.lastValue t.valueAt, last := x.isNone } := by
+        { name := t.name, color := t.color, hidden := t.hidden, value := x.elim t.lastValue t.valueAt, last := x.isNone,
+          suffix := t.suffix, decimals := t.decimals } := by
   simp [rows]
 
 theorem rows_last (traces : Array Trace) : ∀ r ∈ rows traces none, r.last = true := by
   simp [rows]
 
 theorem text_eq (fmt : Option Inkproof.Axis.NumberFormat) (r : LegendRow) :
-    text fmt r = s!"{r.name}: {r.word.getD ((r.value.map (showNumber fmt)).getD "-")}{if r.last then " (last)" else ""}" := rfl
+    text fmt r = s!"{r.name}: {r.word.getD ((r.value.map (showSeries fmt r.decimals r.suffix)).getD "-")}{if r.last then " (last)" else ""}" := rfl
 
 /-- Where the legend sits: over the plot at one of its corners, or below the plot, in room of its own, aligned left, centred or right. -/
 inductive Placement where
@@ -494,11 +498,11 @@ def tooltip (fmt : Option Inkproof.Axis.NumberFormat) (traces : Array Trace) (c 
   let t ← traces[c.series]?
   let x ← t.xs[c.point]?
   let y ← t.ys[c.point]?
-  some s!"{t.name}: {showNumber fmt x}, {showNumber fmt y}"
+  some s!"{t.name}: {showNumber fmt x}, {showSeries fmt t.decimals t.suffix y}"
 
 theorem tooltip_eq (fmt : Option Inkproof.Axis.NumberFormat) (traces : Array Trace) (c : Candidate) (t : Trace) (x y : Float)
     (ht : traces[c.series]? = some t) (hx : t.xs[c.point]? = some x) (hy : t.ys[c.point]? = some y) :
-    tooltip fmt traces c = some s!"{t.name}: {showNumber fmt x}, {showNumber fmt y}" := by
+    tooltip fmt traces c = some s!"{t.name}: {showNumber fmt x}, {showSeries fmt t.decimals t.suffix y}" := by
   simp [tooltip, ht, hx, hy]
 
 /-- The traces with series `i` hidden if it was shown and shown if it was hidden. -/

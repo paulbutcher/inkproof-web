@@ -72,6 +72,16 @@ def legendGapCase : TestCase :=
     check (over.isNone && beside == some 7 && last.all (·.value.isNone))
       s!"{over} {beside} {last.map (·.value)}"
 
+def seriesFormatCase : TestCase :=
+  .mk "a series' suffix and decimals reach the legend, the shared tooltip and the single tooltip" do
+    let t : Trace := { name := "CPU", color := "#000", xs := #[0, 1], ys := #[3, 12.5], suffix := " %", decimals := some 2 }
+    let plain : Trace := { t with name := "RAM", suffix := "", decimals := none }
+    let legend := (Legend.rows #[t, plain] (some 1)).map (Legend.text none)
+    let shared := (Tooltip.sharedText none false #[t] 1).getD ""
+    let single := (Tooltip.single none true #[t] ⟨0, 1, 1, 0⟩).getD ""
+    check (legend == #["CPU: 12.50 %", "RAM: 12.5"] && shared == "CPU: 12.50 %" && single == "CPU: 1, 12.50 %")
+      s!"{legend} {shared} {single}"
+
 def legendWordsCase : TestCase :=
   .mk "a text group reads the state nearest the cursor" do
     let g : ValueGroup := {
@@ -282,6 +292,6 @@ def seriesDecodeCase : TestCase :=
     check (ok && bad) "series decode"
 
 def tests : List TestCase :=
-  [focusParseCase, focusLabelCase, focusChooseCase, hiddenApplyCase, seriesDecodeCase, secondAxisCase, bubbleCase, markerCase, markerHollowCase, markerNearestCase, cursorErrorCase, tooltipPlaceCase, tooltipParseCase, legendWordsCase, sizingCase, cacheCase, unmeasuredCase, logCase, attrCase, interactionErrorCase, facetSizeCase, legendGapCase, numberFormatCase, showFloatCase]
+  [focusParseCase, focusLabelCase, focusChooseCase, hiddenApplyCase, seriesDecodeCase, secondAxisCase, bubbleCase, markerCase, markerHollowCase, markerNearestCase, cursorErrorCase, tooltipPlaceCase, tooltipParseCase, legendWordsCase, seriesFormatCase, sizingCase, cacheCase, unmeasuredCase, logCase, attrCase, interactionErrorCase, facetSizeCase, legendGapCase, numberFormatCase, showFloatCase]
 
 end InkproofWebTest
