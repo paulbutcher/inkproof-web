@@ -1169,6 +1169,7 @@ test('a theme fills the plot with its background, follows the page when auto, an
   await dark.context.close();
   const bad = await open('/themed.html');
   await bad.page.evaluate(() => document.querySelector('inkproof-themed-chart').setAttribute('theme', 'blue'));
+  await settle(bad.page);
   assert.equal((await bad.page.evaluate(() => window.errors)).length, 1);
   await bad.context.close();
 });
