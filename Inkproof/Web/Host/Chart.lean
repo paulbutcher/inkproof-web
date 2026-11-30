@@ -823,9 +823,15 @@ private def navigable (c : Chart) : IO (Option (Scene × NavConfig × Nav)) := d
   let some nav ← c.nav.get | return none
   return some (scene, ⟨config, scene.access.points, scene.access.series.size⟩, nav)
 
+/-- The chart's scene, view and navigation state, if the view may be changed by pointer input. -/
+private def zoomable (c : Chart) : IO (Option (Scene × NavConfig × Nav)) := do
+  let some found ← navigable c | return none
+  return if found.1.access.zoomable then some found else none
+
 /-- Tell the stylesheet which touch gestures the chart takes from the browser. -/
 private def syncTouch (c : Chart) : IO Unit := do
-  let hasView := (← c.scene.get).any (·.access.view.isSome)
+  let selecting := (← c.selectMode.get) != .off
+  let hasView := (← c.scene.get).any fun s => s.access.view.isSome && (s.access.zoomable || selecting)
   let action := TouchAction.of hasView (← c.touchMode.get) (← c.dragMode.get) (← c.selectMode.get)
   let value := match action with
     | .auto => none
@@ -862,7 +868,7 @@ private def onWheel (c : Chart) (event : Value) : IO Unit := do
   if (← c.selectMode.get) != .off then return
   let held (flag : String) : IO Bool := event.get flag Bool
   unless (← c.wheelMode.get).zooms (← held "ctrlKey") (← held "metaKey") do return
-  let some (_, navConfig, _) ← navigable c | return
+  let some (_, navConfig, _) ← zoomable c | return
   let pos ← position c event
   unless Gesture.inside navConfig.view pos do return
   event.callMethod "preventDefault" #[] Unit
@@ -888,7 +894,7 @@ private def dataY (navConfig : NavConfig) (nav : Nav) (p : Px) : Float :=
   (View.cursor navConfig.view nav.view v.1 v.2).2
 
 private def onPointerDown (c : Chart) (event : Value) : IO Unit := do
-  let some (_, navConfig, nav) ← navigable c | return
+  let some (scene, navConfig, nav) ← navigable c | return
   let id ← event.get "pointerId" Nat
   let p ← position c event
   unless Gesture.inside navConfig.view p do return
@@ -908,6 +914,7 @@ private def onPointerDown (c : Chart) (event : Value) : IO Unit := do
         c.selecting.set true
     return
   c.pressed.set (some p)
+  unless scene.access.zoomable do return
   let mode ← c.dragMode.get
   -- A mouse has no gesture but the drag; a touch is still tracked for a pinch.
   if mode == .off && (← event.get "pointerType" String) != "touch" then return

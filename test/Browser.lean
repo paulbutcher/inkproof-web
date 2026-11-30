@@ -108,6 +108,11 @@ def hugeScene (src : String) : Async Scene := do
     { name := "Huge", series := #["Wave"], points := 500001, view := some ⟨axis, { axis with length := 200, home := ⟨0, 1⟩, maxSpan := 1 }⟩,
       traces := #[{ name := "Wave", color := "#d33", xs, ys := xs.map fun x => (x - 7 * (x / 7).floor) / 7 }] } }
 
+/-- The accessible scene with a view only for the cursor to read. -/
+def cursorOnlyScene (src : String) : Async Scene := do
+  let scene ← accessibleScene src
+  return { scene with access := { scene.access with zoomable := false } }
+
 /-- The same chart with its plot inset by 60 pixels from the left and 20 from the top, in an element large enough to hold it. -/
 def insetScene (src : String) : Async Scene := do
   let scene ← accessibleScene src
@@ -200,6 +205,7 @@ def main : IO Unit := do
   register "inkproof-values-chart" groupedValuesScene
   register "inkproof-huge-chart" hugeScene
   register "inkproof-inset-chart" insetScene
+  register "inkproof-cursor-only-chart" cursorOnlyScene
   register "inkproof-items-chart" itemsScene
   register "inkproof-chart"
   register "inkproof-labelled-chart" labelledScene

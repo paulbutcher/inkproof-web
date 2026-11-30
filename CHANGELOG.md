@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.38.0]
+
+- `Access.zoomable := false` marks a chart whose view is only for the cursor, tooltip and legend: it takes no wheel, drag or touch input, so the page scrolls over it.
+
 ## [0.37.0]
 
 - A `Trace` has a `suffix` and `decimals` for its y values in the legend and tooltip, such as `" %"` and 2 for `CPU: 12.50 %`; `showSeries` writes them.

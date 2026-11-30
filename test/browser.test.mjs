@@ -465,6 +465,30 @@ const gesture = async (page, steps) => {
 };
 const lastView = page => page.evaluate(() => window.views.at(-1));
 
+test('a chart whose view is only for the cursor lets the wheel through, and a zooming chart takes it', async () => {
+  const wheel = (page, tag) => page.evaluate(tag => {
+    const el = document.querySelector(tag);
+    const rect = el.getBoundingClientRect();
+    const event = new WheelEvent('wheel', { bubbles: true, cancelable: true, clientX: rect.left + 200, clientY: rect.top + 100, deltaY: -200 });
+    el.dispatchEvent(event);
+    return event.defaultPrevented;
+  }, tag);
+  const { page, context } = await open('/cursoronly.html');
+  await drawn(page, 2);
+  await page.evaluate(() => {
+    window.views = [];
+    for (const el of document.querySelectorAll('inkproof-cursor-only-chart, inkproof-accessible-chart')) el.addEventListener('inkproof-view', e => window.views.push(e.target.localName));
+  });
+  assert.equal(await wheel(page, 'inkproof-cursor-only-chart'), false, 'a wheel over a cursor-only chart is not default-prevented');
+  await settle(page);
+  assert.deepEqual(await page.evaluate(() => window.views), [], 'and leaves its view unchanged');
+  assert.equal(await page.evaluate(() => document.querySelector('inkproof-cursor-only-chart').hasAttribute('data-touch-action')), false, 'it takes no touch gestures');
+  assert.equal(await wheel(page, 'inkproof-accessible-chart'), true, 'a wheel over a zooming chart is default-prevented');
+  await settle(page);
+  assert.deepEqual(await page.evaluate(() => window.views), ['inkproof-accessible-chart'], 'and zooms it');
+  await context.close();
+});
+
 test('the wheel zooms about the pointer and keeps the data under it', async () => {
   const { page, context } = await open('/accessible.html');
   await drawn(page, 1);

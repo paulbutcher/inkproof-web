@@ -134,6 +134,8 @@ structure Access where
   rows : Array (Array String) := #[]
   /-- Without it the chart has no view for keys to change. Its y home is in data values; with a `yScale` the host keeps the view in the scale's coordinates, so zoom limits and key steps on y are in those. -/
   view : Option (ViewConfig Float) := none
+  /-- Whether the wheel, a drag or a touch changes the view. A chart that is not zoomable still has the view for its cursor, tooltip and legend to read, but takes no pointer input from the page. -/
+  zoomable : Bool := true
   /-- The map from data y values to the coordinates the view is linear in. The cursor's and tooltip's y values, and the bounds of events, are data values. -/
   yScale : YScale := .linear
   /-- Where the plot's top left lies in the element, in CSS pixels; its size is the view configuration's two lengths. Pointer positions are taken from here. -/
