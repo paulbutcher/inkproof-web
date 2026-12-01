@@ -3,6 +3,7 @@
 ## [0.38.2]
 
 - `Scene.segments` gives a frame as parts, which the host copies into one JavaScript buffer after `Scene.commands`, so a frame too large to join in the WebAssembly heap can be drawn.
+- The tests that need a real GPU run alone under `GUILD_GPU=1`, and `test/gpu-paths` lists what they depend on.
 
 ## [0.38.1]
 
