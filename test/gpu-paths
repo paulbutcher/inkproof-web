@@ -4,6 +4,7 @@ shim/*
 test/browser.test.mjs
 test/web/*
 test/vite.config.js
+test/Browser.lean
 test/GenChart.lean
 test/lakefile.lean
 test/package.json
