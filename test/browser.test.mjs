@@ -269,7 +269,7 @@ test('labels are aligned on their anchor and turned about it', async () => {
     const out = [box(), box()];
     for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) {
       const i = (y * c.width + x) * 4;
-      if (data[i] > 90 || data[i + 1] > 90 || data[i + 2] > 90) continue;
+      if (data[i + 3] < 128 || data[i] > 90 || data[i + 1] > 90 || data[i + 2] > 90) continue;
       const b = out[x < c.width / 2 ? 0 : 1];
       b.x0 = Math.min(b.x0, x / k); b.x1 = Math.max(b.x1, x / k);
       b.y0 = Math.min(b.y0, y / k); b.y1 = Math.max(b.y1, y / k);
@@ -319,7 +319,7 @@ test('a label with a second line draws both lines under the same anchor', async 
     const out = [{ y0: Infinity, y1: -Infinity, x0: Infinity, x1: -Infinity }, { y0: Infinity, y1: -Infinity, x0: Infinity, x1: -Infinity }];
     for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) {
       const i = (y * c.width + x) * 4;
-      if (data[i] > 90 || data[i + 1] > 90 || data[i + 2] > 90) continue;
+      if (data[i + 3] < 128 || data[i] > 90 || data[i + 1] > 90 || data[i + 2] > 90) continue;
       const b = out[x < c.width / 2 ? 0 : 1];
       b.y0 = Math.min(b.y0, y / k); b.y1 = Math.max(b.y1, y / k);
       b.x0 = Math.min(b.x0, x / k); b.x1 = Math.max(b.x1, x / k);
@@ -1101,15 +1101,18 @@ test('a sized chart makes its scene again for its new size and keeps its legend 
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
     for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) {
       const i = (y * c.width + x) * 4;
-      if (data[i] > 90 || data[i + 1] > 90 || data[i + 2] > 90) continue;
+      if (data[i + 3] < 128 || data[i] > 90 || data[i + 1] > 90 || data[i + 2] > 90) continue;
       x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
     }
     const r = c.getBoundingClientRect();
-    return { x: (x0 + x1) / 2 / k - r.width, y: (y0 + y1) / 2 / k - r.height / 2 };
+    return x1 < x0 ? null : { x: (x0 + x1) / 2 / k - r.width, y: (y0 + y1) / 2 / k - r.height / 2 };
   });
   const near = async what => {
     await page.waitForFunction(() => window.draws.length > 0);
-    const { x, y } = await inkCentre();
+    let ink = await inkCentre();
+    for (let i = 0; i < 50 && !ink; i++) { await settle(page); ink = await inkCentre(); }
+    assert.ok(ink, `${what}: no label drawn`);
+    const { x, y } = ink;
     assert.ok(Math.abs(x + 30) <= 3 && Math.abs(y) <= 3, `${what}: label off its anchor by ${x + 30}, ${y}`);
   };
   await near('first size');
