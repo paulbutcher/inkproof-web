@@ -3,7 +3,7 @@
 // Browser tests: the built chart element in headless Chromium.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { chromium } from 'playwright';
+import { chromium, webkit } from 'playwright';
 import { preview } from 'vite';
 
 let server, browser, base;
@@ -11,7 +11,10 @@ let server, browser, base;
 before(async () => {
   server = await preview({ root: 'web', build: { outDir: '../dist' }, preview: { port: 0, host: '127.0.0.1' } });
   base = server.resolvedUrls.local[0];
-  browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  browser = process.env.GUILD_BROWSER === 'webkit' ? await webkit.launch()
+    : await chromium.launch(process.env.GUILD_GPU === '1'
+      ? { channel: 'chromium', args: ['--use-angle=metal', '--ignore-gpu-blocklist'] }
+      : { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 });
 
 after(async () => {

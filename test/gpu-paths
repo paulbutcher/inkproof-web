@@ -1,0 +1,14 @@
+Inkproof/*
+gpu-js/*
+shim/*
+test/browser.test.mjs
+test/web/*
+test/vite.config.js
+test/GenChart.lean
+test/lakefile.lean
+test/package.json
+test/package-lock.json
+test/lake-manifest.json
+lakefile.lean
+lake-manifest.json
+lean-toolchain
