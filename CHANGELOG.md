@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.38.2]
+
+- `Scene.segments` gives a frame as parts, which the host copies into one JavaScript buffer after `Scene.commands`, so a frame too large to join in the WebAssembly heap can be drawn.
+
 ## [0.38.1]
 
 - `registerRetainedRedrawable` and `registerFocusedRedrawable` return a `Redraw` that makes a chart again from the page's changed data, forgetting its buffers and keeping its hidden series.

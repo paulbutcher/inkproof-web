@@ -98,9 +98,10 @@ structure Label where
   color : String := "#000"
   second : Option String := none
 
-/-- What a chart shows: the encoded Gpu command list for the data layers, and the text over them. -/
+/-- What a chart shows: the encoded Gpu command list for the data layers, and the text over them. The list is `commands` followed by each of `segments`, which the host copies into one buffer outside the WebAssembly heap, so a frame too large to join there can be given in parts. -/
 structure Scene where
   commands : ByteArray
+  segments : Array ByteArray := #[]
   labels : Array Label := #[]
   access : Access := {}
 
@@ -286,7 +287,8 @@ private def draw (c : Chart) : IO Unit := do
     if (← s.canvas.get "width" Nat) != size.width then s.canvas.set "width" size.width
     if (← s.canvas.get "height" Nat) != size.height then s.canvas.set "height" size.height
     s.gl.callMethod "viewport" #[toJS 0, toJS 0, toJS size.width, toJS size.height] Unit
-    run s.gl (← s.state.get) scene.commands
+    if scene.segments.isEmpty then run s.gl (← s.state.get) scene.commands
+    else runSegments s.gl (← s.state.get) scene.commands scene.segments
     c.ctx.callMethod "setTransform" #[toJS 1, toJS 0, toJS 0, toJS 1, toJS 0, toJS 0] Unit
     c.ctx.callMethod "clearRect" #[toJS 0, toJS 0, toJS size.width, toJS size.height] Unit
     fillBackground c size

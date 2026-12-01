@@ -1190,6 +1190,21 @@ test('a clipped draw covers the whole plot at any device pixel ratio', async () 
   }
 });
 
+test('a scene given as segments draws the same pixels as its joined commands', async () => {
+  const { page, context } = await open('/segmented.html');
+  await drawn(page, 2);
+  const read = await page.evaluate(() => {
+    const data = id => {
+      const c = document.getElementById(id).shadowRoot.querySelector('canvas');
+      return { width: c.width, height: c.height, pixels: [...c.getContext('2d').getImageData(0, 0, c.width, c.height).data] };
+    };
+    return { joined: data('a'), segmented: data('b') };
+  });
+  assert.ok(read.joined.pixels.some(v => v !== 255), 'nothing drawn');
+  assert.deepEqual(read.segmented, read.joined);
+  await context.close();
+});
+
 test('the focus attribute dims the series away from the pointer, and the legend entries with them', async () => {
   const { page, context } = await open('/focus.html');
   await drawn(page, 1);

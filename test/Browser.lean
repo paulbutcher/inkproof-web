@@ -150,6 +150,13 @@ def clippedScene (_ : String) (_css backing : Nat × Nat) : Async Scene := do
     ⟨5, [.u32 0, .u32 6, .u32 2]⟩]
   return { commands := ByteArray.mk (encode cmds).toArray }
 
+/-- The clipped scene's commands given as three segments, cut where no command ends. -/
+def segmentedScene (src : String) (css backing : Nat × Nat) : Async Scene := do
+  let scene ← clippedScene src css backing
+  let bytes := scene.commands
+  let cut := bytes.size / 3
+  return { commands := .empty, segments := #[bytes.extract 0 cut, bytes.extract cut (2 * cut + 1), bytes.extract (2 * cut + 1) bytes.size] }
+
 /-- The accessible scene drawn as two opaque bands over white, the top half in the colour of series 1 and the bottom half of series 0, each mixed with white by the series' opacity in `alphas` (opaque past its end). -/
 def focusScene (backing : Nat × Nat) (alphas : Array Float) : Scene :=
   let one : UInt32 := 0x3f800000
@@ -215,6 +222,7 @@ def main : IO Unit := do
   registerSized "inkproof-sized-chart" sizedScene
   registerThemed "inkproof-themed-chart" themedScene
   registerPixels "inkproof-pixel-chart" clippedScene
+  registerPixels "inkproof-segmented-chart" segmentedScene
   registerFocusedAs "inkproof-focus-chart" fun _ px _ => pure fun _ alphas => pure (focusScene px.backing alphas)
   let builds ← IO.mkRef 0
   let redraw ← registerRetainedRedrawable "inkproof-redraw-chart" fun _ px _ => do
