@@ -8,6 +8,9 @@ import { preview } from 'vite';
 
 let server, browser, base;
 
+// CDP, used to change the pixel ratio and read the accessibility tree, exists only in Chromium.
+const lacksCdp = t => browser.browserType().name() !== 'chromium' && (t.skip('needs CDP, which only Chromium has'), true);
+
 before(async () => {
   server = await preview({ root: 'web', build: { outDir: '../dist' }, preview: { port: 0, host: '127.0.0.1' } });
   base = server.resolvedUrls.local[0];
@@ -120,7 +123,8 @@ test('a resize redraws at the new size', async () => {
   await context.close();
 });
 
-test('the backing store follows the device pixel ratio', async () => {
+test('the backing store follows the device pixel ratio', async t => {
+  if (lacksCdp(t)) return;
   const { page, context } = await open('/index.html', { deviceScaleFactor: 2 });
   await drawn(page, 1);
   const { width, height } = await pixel(page);
@@ -423,7 +427,8 @@ test('keys the chart does not use are left to the browser', async () => {
   await context.close();
 });
 
-test('the chart has an accessible name and a summary naming its series and range', async () => {
+test('the chart has an accessible name and a summary naming its series and range', async t => {
+  if (lacksCdp(t)) return;
   const { page, context } = await open('/accessible.html');
   await drawn(page, 1);
   await page.waitForFunction(() => document.querySelector('inkproof-accessible-chart').hasAttribute('aria-description'));
