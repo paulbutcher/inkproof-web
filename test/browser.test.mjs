@@ -1172,6 +1172,7 @@ test('a theme fills the plot with its background, follows the page when auto, an
   await dark.context.close();
   const bad = await open('/themed.html');
   await bad.page.evaluate(() => document.querySelector('inkproof-themed-chart').setAttribute('theme', 'blue'));
+  await settle(bad.page);
   assert.equal((await bad.page.evaluate(() => window.errors)).length, 1);
   await bad.context.close();
 });
@@ -1227,6 +1228,28 @@ test('the focus attribute dims the series away from the pointer, and the legend 
   near(b.top, [0, 0, 255, 255], 'out of range, top restored');
   near(b.bottom, [255, 0, 0, 255], 'out of range, bottom restored');
   assert.deepEqual(await entries(), ['', '']);
+  await context.close();
+});
+
+test('a redraw on request builds the chart again, keeping the series the legend hid', async () => {
+  const { page, context } = await open('/redraw.html');
+  await drawn(page, 1);
+  const bands = () => page.evaluate(() => {
+    const c = document.getElementById('a').shadowRoot.querySelector('canvas');
+    const px = (x, y) => [...c.getContext('2d').getImageData(x, y, 1, 1).data];
+    return { top: px(300, 50), bottom: px(300, 150) };
+  });
+  const builds = () => page.evaluate(() => Number(document.body.getAttribute('builds')));
+  const before = await builds();
+  await page.evaluate(() => document.getElementById('a').dispatchEvent(new CustomEvent('inkproof-series', { bubbles: true, composed: true, detail: { series: 0, hidden: true } })));
+  await settle(page);
+  assert.deepEqual((await bands()).bottom, [255, 255, 255, 255], 'series 0 is hidden');
+  assert.equal(await builds(), before, 'hiding a series does not build the chart again');
+  await page.evaluate(() => document.getElementById('a').dispatchEvent(new Event('test-redraw')));
+  await settle(page);
+  assert.equal(await builds(), before + 1, 'a redraw builds the chart once more');
+  assert.deepEqual((await bands()).bottom, [255, 255, 255, 255], 'series 0 stays hidden');
+  assert.deepEqual(await page.evaluate(() => window.errors), []);
   await context.close();
 });
 

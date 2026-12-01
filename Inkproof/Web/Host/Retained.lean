@@ -44,13 +44,17 @@ def Retention.invalidate (r : Retention) : IO Unit := r.cache.invalidate
 def Retention.build {α : Type} (r : Retention) (f : Retained → Bool → IO (Retained × α)) : IO α :=
   r.cache.buildRetained f
 
-/-- Define the element `tag`, and draw each chart `build` makes of its `src` for its canvas's size, the series its legend has hidden and the opacity of each series, which its `focus` attribute lowers for those away from the pointer; a series past the end of the array is opaque. A click on a legend entry or a change of focus draws again by calling what `build` returned, and only a change of size calls `build` again. `build` is given the chart's `Retention`, kept for the page's life per `src`. -/
-def registerFocusedAs (tag : String) (build : String → Pixels → Retention → IO (Array Bool → Array Float → IO Scene)) : IO Unit := do
+/-- Asks a chart to be made again from its page's current data: the element's `src` names it. -/
+abbrev Redraw := Value → IO Unit
+
+/-- Like `registerFocusedAs`, and returns a `Redraw`: it forgets the chart's buffers, calls `build` again with the canvas's last size, and sets the scene, keeping the legend's hidden series and the focus alphas. A chart not yet drawn is left alone. -/
+def registerFocusedRedrawable (tag : String) (build : String → Pixels → Retention → IO (Array Bool → Array Float → IO Scene)) : IO Redraw := do
   let hidden ← IO.mkRef (({} : Std.HashMap String Hidden))
   let alphas ← IO.mkRef (({} : Std.HashMap String (Array Float)))
   let draws ← IO.mkRef (({} : Std.HashMap String ((Array Bool → Array Float → IO Scene) × Nat)))
   let caches ← IO.mkRef (({} : Std.HashMap String Retention))
-  registerCanvas tag fun src px => do
+  let sizes ← IO.mkRef (({} : Std.HashMap String Pixels))
+  let make (src : String) (px : Pixels) : IO Scene := do
     let cache ← match (← caches.get).get? src with
       | some c => pure c
       | none => do let c ← Retention.new; caches.modify (·.insert src c); pure c
@@ -58,6 +62,9 @@ def registerFocusedAs (tag : String) (build : String → Pixels → Retention �
     let scene ← draw ((← hidden.get).getD src #[]) ((← alphas.get).getD src #[])
     draws.modify (·.insert src (draw, scene.access.traces.size))
     return scene
+  registerCanvas tag fun src px => do
+    sizes.modify (·.insert src px)
+    make src px
   let source (event : Value) : IO String := do
     (← event.get "target" Value).callMethod "getAttribute" #[toJS "src"] String
   let toggled ← Function.ofSyncFn fun args => do
@@ -84,10 +91,25 @@ def registerFocusedAs (tag : String) (build : String → Pixels → Retention �
   let doc ← (← global).get "document"
   doc.callMethod "addEventListener" #[toJS "inkproof-series", toJS toggled] Unit
   doc.callMethod "addEventListener" #[toJS "inkproof-focus", toJS focused] Unit
+  return fun element => do
+    let src ← element.callMethod "getAttribute" #[toJS "src"] String
+    if let some px := (← sizes.get).get? src then
+      if let some c := (← caches.get).get? src then c.invalidate
+      setScene element (← make src px)
+
+/-- Define the element `tag`, and draw each chart `build` makes of its `src` for its canvas's size, the series its legend has hidden and the opacity of each series, which its `focus` attribute lowers for those away from the pointer; a series past the end of the array is opaque. A click on a legend entry or a change of focus draws again by calling what `build` returned, and only a change of size calls `build` again. `build` is given the chart's `Retention`, kept for the page's life per `src`. -/
+def registerFocusedAs (tag : String) (build : String → Pixels → Retention → IO (Array Bool → Array Float → IO Scene)) : IO Unit := do
+  let _ ← registerFocusedRedrawable tag build
 
 /-- Like `registerFocusedAs`, for a chart that does not dim series. -/
 def registerRetainedAs (tag : String) (build : String → Pixels → Retention → IO (Array Bool → IO Scene)) : IO Unit :=
   registerFocusedAs tag fun src px r => do
+    let draw ← build src px r
+    return fun off _ => draw off
+
+/-- Like `registerRetainedAs`, and returns a `Redraw` for when the page's data changes. -/
+def registerRetainedRedrawable (tag : String) (build : String → Pixels → Retention → IO (Array Bool → IO Scene)) : IO Redraw :=
+  registerFocusedRedrawable tag fun src px r => do
     let draw ← build src px r
     return fun off _ => draw off
 

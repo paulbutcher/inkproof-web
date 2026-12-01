@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.38.1]
+
+- `registerRetainedRedrawable` and `registerFocusedRedrawable` return a `Redraw` that makes a chart again from the page's changed data, forgetting its buffers and keeping its hidden series.
+
 ## [0.38.0]
 
 - `Access.zoomable := false` marks a chart whose view is only for the cursor, tooltip and legend: it takes no wheel, drag or touch input, so the page scrolls over it.

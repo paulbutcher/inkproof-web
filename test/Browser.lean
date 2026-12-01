@@ -216,7 +216,15 @@ def main : IO Unit := do
   registerThemed "inkproof-themed-chart" themedScene
   registerPixels "inkproof-pixel-chart" clippedScene
   registerFocusedAs "inkproof-focus-chart" fun _ px _ => pure fun _ alphas => pure (focusScene px.backing alphas)
+  let builds ← IO.mkRef 0
+  let redraw ← registerRetainedRedrawable "inkproof-redraw-chart" fun _ px _ => do
+    builds.modify (· + 1)
+    (← (← global).get "document" Value).get "body" Value >>= (·.callMethod "setAttribute" #[toJS "builds", toJS (toString (← builds.get))] Unit)
+    pure fun off => pure (focusScene px.backing (off.map fun h => if h then 0 else 1))
   let doc ← (← global).get "document"
+  if let .ref el _ ← doc.callMethod "querySelector" #[toJS "inkproof-redraw-chart"] Data then
+    let listener ← Function.ofSyncFn fun _ => do redraw el; return .undefined
+    el.callMethod "addEventListener" #[toJS "test-redraw", toJS listener] Unit
   if let .ref el _ ← doc.callMethod "querySelector" #[toJS "inkproof-replacing-chart"] Data then
     answerViews el base
   let mirror (event : String) (id : String) (text : Value → IO String) : IO Unit := do
