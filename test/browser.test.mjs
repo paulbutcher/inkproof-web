@@ -348,7 +348,7 @@ test('a tile query sums the tiles it touches and leaves the main thread free', a
   const leafSum = (a, b) => { let sum = 0; for (let i = a; i < Math.min(b, 16); i++) sum += i * 3 + 1; return sum; };
   assert.equal(attrs.raw, `#[${leafSum(10, 13)}, ${leafSum(13, 16)}, ${leafSum(16, 20)}]`);
   assert.ok(attrs.ms.tUncached < 50 && attrs.ms.tCached < 50, `a query over 4 tiles waits idle: ${JSON.stringify(attrs.ms)}`);
-  assert.ok(attrs.ms.tMany < 400, `eight concurrent queries over 120 tiles wait idle: ${JSON.stringify(attrs.ms)}`);
+  assert.ok(attrs.ms.tMany < 1.5 * attrs.ms.tPlain, `eight concurrent queries over 120 tiles take longer than plain fetches of as many tiles: ${JSON.stringify(attrs.ms)}`);
   assert.ok(attrs.ms.tDraw < 1.5 * attrs.ms.tPlain, `eight charts of four stations over a shared cache take longer than plain fetches: ${JSON.stringify(attrs.ms)}`);
   assert.ok(attrs.ticks > 0);
   assert.ok(Number(attrs.yields) < 30, `a cached query over 120 tiles yielded ${attrs.yields} times, once per tile rather than per 8 ms of work`);
