@@ -12,3 +12,4 @@ test/lake-manifest.json
 lakefile.lean
 lake-manifest.json
 lean-toolchain
+scripts/gpu-module.sh
