@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.39.1]
+
+- Upgrades to inkproof-gpu 0.32.0 and inkproof-scene 0.37.0, which draw a scaled packed envelope from its packed columns instead of rationals, much faster at a devicePixelRatio above 1.
+
 ## [0.39.0]
 
 - Converts floats to natural numbers with inkproof-float 0.10.0's `Float.toNat`, so `SeriesEvent.decode_eq` now states its result through it.
