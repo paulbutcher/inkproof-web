@@ -3,7 +3,11 @@ Copyright (c) 2026 Paul Butcher. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 
+import Inkproof.Float.ToNat
+
 namespace Inkproof.Web
+
+open Inkproof.Float
 
 /-- What an `inkproof-series` event says: the legend entry clicked, and whether its series is now hidden. -/
 structure SeriesEvent where
@@ -16,14 +20,14 @@ namespace SeriesEvent
 /-- The event from its `detail`, whose series is a JavaScript number: none unless it is a natural number. -/
 def decode (series : Float) (hidden : Bool) : Option SeriesEvent :=
   if series.isNaN || series < 0 || series.floor != series || 4503599627370496 < series then none
-  else some { series := series.toUInt64.toNat, hidden }
+  else some { series := series.toNat, hidden }
 
 theorem decode_eq (series : Float) (hidden : Bool) (e : SeriesEvent) (h : decode series hidden = some e) :
-    e = { series := series.toUInt64.toNat, hidden } := by
+    e = { series := series.toNat, hidden } := by
   unfold decode at h
   split at h <;> simp_all
 
--- That `e.series.toFloat = series` is not provable: `Float.floor`, `Float.toUInt64` and `Nat.toFloat` are opaque, so the guard says nothing about the conversion.
+-- That `e.series.toFloat = series` is not provable: `Float.floor`, `Float.toNat` and `Nat.toFloat` are opaque, so the guard says nothing about the conversion.
 theorem decode_hidden (series : Float) (hidden : Bool) (e : SeriesEvent) (h : decode series hidden = some e) : e.hidden = hidden := by
   unfold decode at h
   split at h <;> simp_all

@@ -12,6 +12,7 @@ import Inkproof.Web.Surface
 import Inkproof.Web.Host.Measure
 import Inkproof.Web.Frame
 import Inkproof.Web.Attr
+import Inkproof.Float.ToNat
 import Inkproof.Web.Access
 import Inkproof.Web.Pointer
 import Inkproof.Web.Box
@@ -35,7 +36,7 @@ import Inkproof.Web.Host.Gpu
 import Inkproof.Web.Host.Element
 
 namespace Inkproof.Web.Host
-open Lasm.JS Inkproof.Viewport Inkproof.Scene
+open Lasm.JS Inkproof.Viewport Inkproof.Scene Inkproof.Float
 
 /-- Which side of its anchor a label's text lies on along the baseline. -/
 inductive Align where
@@ -380,11 +381,11 @@ private def cssSize (c : Chart) : IO (Nat × Nat) := do
   let rect ← c.canvas.callMethod "getBoundingClientRect" #[]
   let width ← rect.get "width" Float
   let height ← rect.get "height" Float
-  return (width.round.toUInt64.toNat, height.round.toUInt64.toNat)
+  return (width.round.toNat, height.round.toNat)
 
 private def devicePixelRatio : IO Milli := do
   let dpr ← (← global).get "devicePixelRatio" Float
-  return (dpr * 1000).round.toUInt64.toNat
+  return (dpr * 1000).round.toNat
 
 /-- The canvas's CSS size and the backing store size it needs at the current device pixel ratio. -/
 private def sceneSizes (c : Chart) : IO ((Nat × Nat) × (Nat × Nat)) := do
@@ -1109,7 +1110,7 @@ private def load (c : Chart) (loader : Loader) : Async Unit := do
 
 private def chartOfElement (el : Value) : IO (Option Chart) := do
   match ← el.get idKey Data with
-  | .number id => return (← live.get)[id.toUInt64.toNat]?
+  | .number id => return (← live.get)[id.toNat]?
   | _ => return none
 
 /-- Replace the chart's scene, keeping its view, cursor and series (the cursor moved inside the new scene's data), and draw it; buffers already on the GPU are not uploaded again. A scene with no view configuration leaves the chart not navigable. -/

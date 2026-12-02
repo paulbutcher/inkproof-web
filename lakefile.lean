@@ -18,6 +18,7 @@ require «inkproof-scale» from git "https://github.com/paulbutcher/inkproof-sca
 require «inkproof-axis» from git "https://github.com/paulbutcher/inkproof-axis" @ "v0.14.0"
 require «inkproof-scene» from git "https://github.com/paulbutcher/inkproof-scene" @ "v0.36.0"
 require «inkproof-core» from git "https://github.com/paulbutcher/inkproof-core" @ "v0.13.0"
+require «inkproof-float» from git "https://github.com/paulbutcher/inkproof-float" @ "v0.10.0"
 
 @[default_target]
 lean_lib InkproofWeb where

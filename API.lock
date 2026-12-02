@@ -494,7 +494,7 @@ constructor Inkproof.Web.SelectMode.x : Inkproof.Web.SelectMode
 constructor Inkproof.Web.SelectMode.xy : Inkproof.Web.SelectMode
 structure Inkproof.Web.SeriesEvent : Type
 def Inkproof.Web.SeriesEvent.decode : Float → Bool → Option Inkproof.Web.SeriesEvent
-theorem Inkproof.Web.SeriesEvent.decode_eq : ∀ (series : Float) (hidden : Bool) (e : Inkproof.Web.SeriesEvent), Inkproof.Web.SeriesEvent.decode series hidden = Option.some e → e = { series := series.toUInt64.toNat, hidden := hidden }
+theorem Inkproof.Web.SeriesEvent.decode_eq : ∀ (series : Float) (hidden : Bool) (e : Inkproof.Web.SeriesEvent), Inkproof.Web.SeriesEvent.decode series hidden = Option.some e → e = { series := Inkproof.Float.Float.toNat series, hidden := hidden }
 theorem Inkproof.Web.SeriesEvent.decode_hidden : ∀ (series : Float) (hidden : Bool) (e : Inkproof.Web.SeriesEvent), Inkproof.Web.SeriesEvent.decode series hidden = Option.some e → e.hidden = hidden
 field Inkproof.Web.SeriesEvent.hidden : Inkproof.Web.SeriesEvent → Bool
 constructor Inkproof.Web.SeriesEvent.mk : Nat → Bool → Inkproof.Web.SeriesEvent

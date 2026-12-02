@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.39.0]
+
+- Converts floats to natural numbers with inkproof-float 0.10.0's `Float.toNat`, so `SeriesEvent.decode_eq` now states its result through it.
+
 ## [0.38.6]
 
 - Upgrades to inkproof-scene 0.36.0, which keeps a packed envelope packed when scaled.

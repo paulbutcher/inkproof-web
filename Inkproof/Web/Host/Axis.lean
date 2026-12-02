@@ -4,10 +4,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import Inkproof.Web.Host.Chart
 import Inkproof.Scene.Axis
+import Inkproof.Float.ToNat
 
 namespace Inkproof.Web.Host
 
-open Inkproof.Scene Inkproof.Axis
+open Inkproof.Scene Inkproof.Axis Inkproof.Float
 
 private def ratToFloat (q : Rat) : Float := Float.ofInt q.num / Float.ofNat q.den
 
@@ -134,7 +135,7 @@ def axisTitleGap : Float := 8
 
 /-- A whole number of quarter pixels no smaller than `x`, or zero for a negative or non-finite `x`. -/
 private def quarterCeil (x : Float) : Rat :=
-  if x.isFinite && 0 ≤ x then (Rat.ofInt (Int.ofNat (x * 4).ceil.toUInt64.toNat)) / 4 else 0
+  if x.isFinite && 0 ≤ x then (Rat.ofInt (Int.ofNat (x * 4).ceil.toNat)) / 4 else 0
 
 /-- How far past the plot's edge the label `l` of the `side` axis of the plot `r` reaches, given the measured `(width, height)` of its text: its anchor's distance from the edge and the extent of the text away from it, a second line counting one more line height. -/
 def PlacedLabel.reach (side : Side) (r : Rect) (measure : String → String → Float × Float) (l : PlacedLabel) : Float :=
