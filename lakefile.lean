@@ -12,7 +12,7 @@ package «inkproof-web» where
     ⟨`warningAsError, true⟩
   ]
 
-require «inkproof-gpu» from git "https://github.com/paulbutcher/inkproof-gpu" @ "v0.29.0"
+require «inkproof-gpu» from git "https://github.com/paulbutcher/inkproof-gpu" @ "v0.30.0"
 require «inkproof-viewport» from git "https://github.com/paulbutcher/inkproof-viewport" @ "v0.10.1"
 require «inkproof-scale» from git "https://github.com/paulbutcher/inkproof-scale" @ "v0.12.1"
 require «inkproof-axis» from git "https://github.com/paulbutcher/inkproof-axis" @ "v0.14.0"

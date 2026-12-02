@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.38.4]
+
+- Upgrades to inkproof-gpu 0.30.0, which tessellates a packed envelope into its words directly, with the same words and much less work per column.
+
 ## [0.38.3]
 
 - Draws `Shape.packedEnvelope` (inkproof-scene 0.35.0) in a chart's scene, on inkproof-gpu 0.29.0.
