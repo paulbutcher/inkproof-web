@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.38.5]
+
+- Upgrades to inkproof-gpu 0.31.0, which takes a packed envelope column's words from the floats without rationals, much cheaper under Lasm.
+
 ## [0.38.4]
 
 - Upgrades to inkproof-gpu 0.30.0, which tessellates a packed envelope into its words directly, with the same words and much less work per column.
