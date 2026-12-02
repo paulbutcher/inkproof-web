@@ -181,9 +181,9 @@ def cachedScene (cache : SceneCache) : IO Scene :=
   cache.build fun c fresh => do
     let one : UInt32 := 0x3f800000
     let words : List UInt32 := [one, one, 0, one, one, 0]
-    let (c', handle, setup) : Cache × Nat × List Cmd := match c.entries.find? (·.words == [words]) with
+    let (c', handle, setup) : Cache × Nat × List Cmd := match c.entries.find? (fun e => wordsEq e.words [Words.ofList words]) with
       | some e => (c, e.base, [])
-      | none => ({ entries := ⟨[words], c.next⟩ :: c.entries, next := c.next + 1 }, c.next,
+      | none => ({ entries := ⟨[Words.ofList words], c.next⟩ :: c.entries, next := c.next + 1 }, c.next,
           [⟨0, [.u32 c.next.toUInt32]⟩, ⟨1, [.u32 c.next.toUInt32, .words words]⟩])
     let prologue : List Cmd := if fresh then [⟨8, [.words []]⟩, ⟨6, [.u32 0xff8000ff]⟩, ⟨7, [.u32 0]⟩] else []
     let draw : List Cmd := [⟨3, [.u32 0]⟩, ⟨4, [.u32 0, .words [one, one]]⟩, ⟨4, [.u32 1, .words [0, 0]]⟩,

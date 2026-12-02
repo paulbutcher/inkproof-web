@@ -26,6 +26,7 @@ Modules that import Lasm (`Inkproof.Web.Host.*`) build only under Lasm's browser
 - Redraw a chart from changed data, keeping its legend's hidden series and its resize handling, with its buffers uploaded again: `Host.registerRetainedRedrawable` (and `registerFocusedRedrawable`) returns a `Host.Redraw` to call with the chart's element.
 - Give a loader the canvas's CSS size, backing size and theme as one value, and draw a frame in its pixels: `Host.registerCanvas`, `Host.registerCanvasTitled`, `Pixels`, `Pixels.frameBytes`, `Pixels.ratio`, `Pixels.background`.
 - Draw a frame too large to join in the WebAssembly heap, given as parts: `Scene.segments`, which the host copies after `Scene.commands` into one buffer in JavaScript (a builder passed to `Retention.build` may return them).
+- Draw a scene holding `Shape.packedEnvelope`, an envelope given as one flat array of floats instead of an object per column: it reaches the chart through the same Gpu frame as any other shape, so a chart of millions of columns fits in WebAssembly memory.
 - Keep a chart's GPU buffers and retained layers across redraws, per chart: `Host.Retention`, `Retention.build`, `Retention.invalidate`.
 - Give an axis's title as text on the element and have the loader place it: the `axis-title-left`, `-right`, `-top` and `-bottom` attributes, `Host.registerTitled`, `Host.AxisTitles`.
 - Measure text once per font and string: `TextCache`.

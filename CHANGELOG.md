@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.38.3]
+
+- Draws `Shape.packedEnvelope` (inkproof-scene 0.35.0) in a chart's scene, on inkproof-gpu 0.29.0.
+
 ## [0.38.2]
 
 - `Scene.segments` gives a frame as parts, which the host copies into one JavaScript buffer after `Scene.commands`, so a frame too large to join in the WebAssembly heap can be drawn.
