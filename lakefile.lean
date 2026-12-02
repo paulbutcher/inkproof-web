@@ -16,7 +16,7 @@ require «inkproof-gpu» from git "https://github.com/paulbutcher/inkproof-gpu" 
 require «inkproof-viewport» from git "https://github.com/paulbutcher/inkproof-viewport" @ "v0.10.1"
 require «inkproof-scale» from git "https://github.com/paulbutcher/inkproof-scale" @ "v0.12.1"
 require «inkproof-axis» from git "https://github.com/paulbutcher/inkproof-axis" @ "v0.14.0"
-require «inkproof-scene» from git "https://github.com/paulbutcher/inkproof-scene" @ "v0.35.0"
+require «inkproof-scene» from git "https://github.com/paulbutcher/inkproof-scene" @ "v0.36.0"
 require «inkproof-core» from git "https://github.com/paulbutcher/inkproof-core" @ "v0.13.0"
 
 @[default_target]

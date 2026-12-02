@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.38.6]
+
+- Upgrades to inkproof-scene 0.36.0, which keeps a packed envelope packed when scaled.
+
 ## [0.38.5]
 
 - Upgrades to inkproof-gpu 0.31.0, which takes a packed envelope column's words from the floats without rationals, much cheaper under Lasm.
